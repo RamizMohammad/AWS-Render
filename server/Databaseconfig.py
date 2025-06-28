@@ -141,6 +141,23 @@ class ConfessServer():
         except Exception as e:
             self.send_telegram_log(f"We got an error:\n{e}")
 
+    #! ----------------------------------------------
+    #! Details Fetcher
+    #! ----------------------------------------------
+
+    def getProfileDetails(self, email: str):
+        try:
+            data = self.db.collection("Confession-UserData").where("email", "==", email).limit(1).stream()
+            for doc in data:
+                details = doc.to_dict()
+                aliasName = details.get("aliasName")
+                about = details.get("about")
+                return aliasName,about
+            return None, None
+        except Exception as e:
+            self.send_telegram_log(f"Found error in fetching details\n{e}")
+            return None, None
+
     #! ──────────────────────────────────────────────
     #!🔐 Password Reset Workflow
     #! ──────────────────────────────────────────────

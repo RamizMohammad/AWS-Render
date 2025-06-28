@@ -182,6 +182,32 @@ async def addPost(data: postsDataModel, request: Request):
             "message": False
         }
 
+#! ------------Profile Details----------------------
+
+@app.post('/get-profile')
+def getProfileDetails(data: checkUserEmail, request: Request):
+    if not validate.validate(request.headers.get("x-api-key")):
+        return{
+            "message": False
+        }
+    if not server.checkUser(data.email):
+        return{
+            "message" : False
+        }
+    aliasName, about = server.getProfileDetails(data.email)
+    if aliasName is not None and about is not None:
+        return{
+            "message": True,
+            "aliasName": aliasName,
+            "about": about
+        }
+    else:
+        return{
+            "message": False,
+            "aliasName": None,
+            "about": None
+        }
+
 #! ----------- SYSTEM STATUS + KEEP ALIVE -----------
 
 #* Home Route
