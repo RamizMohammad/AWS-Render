@@ -137,7 +137,7 @@ async def requestUserPasswordReset(data: requestResetModel, request: Request):
 
     token = server.passwordReset(data.email)
     if token:
-        reset_link = f"https://confess-ysj8.onrender.com/reset-password/{token}"
+        reset_link = f"https://confess-br68.onrender.com/reset-password/{token}"
         server.send_telegram_log(f"[Password Reset Link Generated]\nEmail: {data.email}\nLink: {reset_link}")
 
         # Email sending
