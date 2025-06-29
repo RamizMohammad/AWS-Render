@@ -208,6 +208,17 @@ def getProfileDetails(data: checkUserEmail, request: Request):
             "about": None
         }
 
+@app.post('/update-about')
+def updateAbout(data: updateAboutData,requests: Request):
+    if not validate.validate(request.headers.get("x-api-key")):
+        return{
+            "message": False
+        }
+    result = server.updateAboutData(about=data.about, email=data.email)
+    return{
+        "message": result
+    }
+
 #! ----------- SYSTEM STATUS + KEEP ALIVE -----------
 
 #* Home Route

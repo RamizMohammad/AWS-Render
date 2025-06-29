@@ -19,6 +19,10 @@ class addUserData(BaseModel):
             raise ValueError("Password must be provided if isPassword is True")
         return self
 
+class updateAboutData(BaseModel):
+    email: str
+    about: str
+
 class checkUserEmail(BaseModel):
     email: str
 

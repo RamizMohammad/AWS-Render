@@ -158,6 +158,18 @@ class ConfessServer():
             self.send_telegram_log(f"Found error in fetching details\n{e}")
             return None, None
 
+    def updateAboutData(self, about: str, email: str) -> bool:
+        try:
+            data = self.db.collection("Confession-UserData").where("email", "==", email).limit(1).stream()
+            for docs in data:
+                docs.reference.update({"about": about})
+                return True
+            self.send_telegram_log(f"No User found on email:\n{email}")
+            return False
+        except Exception as e:
+            self.send_telegram_log(f"Got an error over server:\n{e}")
+            return False
+
     #! ──────────────────────────────────────────────
     #!🔐 Password Reset Workflow
     #! ──────────────────────────────────────────────
