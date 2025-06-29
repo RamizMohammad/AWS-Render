@@ -209,7 +209,7 @@ def getProfileDetails(data: checkUserEmail, request: Request):
         }
 
 @app.post('/update-about')
-def updateAbout(data: updateAboutData,requests: Request):
+def updateAbout(data: updateAboutData,request: Request):
     if not validate.validate(request.headers.get("x-api-key")):
         return{
             "message": False
