@@ -76,6 +76,7 @@ function showResetForm() {
 // Validate token with backend
 async function validateToken(token) {
   try {
+    console.log("Injected BASE_URL:", window.APP_CONFIG.BASE_URL);
     const response = await fetch(`${BASE_URL}/validate-token/${token}`);
     const data = await response.json();
     return data.valid;
