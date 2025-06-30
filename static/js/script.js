@@ -83,6 +83,7 @@ async function validateToken(token) {
     const data = await response.json();
     return data.valid;
   } catch (err) {
+    console.log(err)
     return false;
   }
 }
