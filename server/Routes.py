@@ -10,6 +10,7 @@ from .emailUtils import EmailManager
 from pathlib import Path
 from uuid import uuid4
 import datetime
+import os
 
 app = FastAPI()
 server = ConfessServer()
