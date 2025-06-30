@@ -24,12 +24,18 @@ TEMPLATES_DIR = BASE_DIR / "templates"
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
+baseUrl = os.environ["BASE_URL"]
+
 #! ----------- RESET PASSWORD ROUTES -----------
 
 #* Primary HTML page (JS handles the token)
 @app.get('/reset-password', response_class=HTMLResponse)
 async def show_reset_form(request: Request, token: str = Query(default=None)):
-    return templates.TemplateResponse("reset.html", {"request": request})
+    return templates.TemplateResponse("reset.html", {
+        "request": request,
+        "base_url": baseUrl
+        }
+    )
 
 #* Redirect route: /reset-password/{token} → /reset-password?token=...
 @app.get('/reset-password/{token}', response_class=HTMLResponse)
@@ -137,7 +143,7 @@ async def requestUserPasswordReset(data: requestResetModel, request: Request):
 
     token = server.passwordReset(data.email)
     if token:
-        reset_link = f"https://confess-br68.onrender.com/reset-password/{token}"
+        reset_link = f"{baseUrl}/reset-password/{token}"
         server.send_telegram_log(f"[Password Reset Link Generated]\nEmail: {data.email}\nLink: {reset_link}")
 
         # Email sending

@@ -76,7 +76,7 @@ function showResetForm() {
 // Validate token with backend
 async function validateToken(token) {
   try {
-    const response = await fetch(`https://confess-br68.onrender.com/validate-token/${token}`);
+    const response = await fetch(`${BASE_URL}/validate-token/${token}`);
     const data = await response.json();
     return data.valid;
   } catch (err) {
