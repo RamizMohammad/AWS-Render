@@ -7,6 +7,7 @@ from .Model import *
 from .Awake import keep_alive
 from .Validator import ApiValidator
 from .emailUtils import EmailManager
+from .Modreator import ModeratorServer
 from pathlib import Path
 from uuid import uuid4
 import datetime
@@ -16,6 +17,7 @@ app = FastAPI()
 server = ConfessServer()
 validate = ApiValidator()
 emailServer = EmailManager()
+modratorServer = ModeratorServer()
 
 #* Directory setup
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -174,19 +176,35 @@ async def addPost(data: postsDataModel, request: Request):
         return {
             "message": False
         }
-    postData = {
-        "postId": str(uuid4()),
-        "email": data.email,
-        "date": datetime.datetime.utcnow().isoformat(),
-        "post": data.post
-    }
-    if server.addPost(postData):
+
+    isStatus, Label = modratorServer.checkModration(data.post)
+    if isStatus is True and Label is not None:
+        if Label == "safe":
+            postData = {
+                "postId": str(uuid4()),
+                "email": data.email,
+                "date": datetime.datetime.utcnow().isoformat(),
+                "post": data.post
+            }
+            if server.addPost(postData):
+                return{
+                    "message": True,
+                    "label": Label
+                }
+            else:
+                return{
+                    "message": False,
+                    "label": Label
+                }
+        else:
+            return{
+                "message": False,
+                "label": Label
+            }
+    if isStatus is not True or Label is None:
         return{
-            "message": True
-        }
-    else:
-        return{
-            "message": False
+            "message": False,
+            "label": None
         }
 
 #! ------------Profile Details----------------------
