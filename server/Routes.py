@@ -113,10 +113,11 @@ def checkUserAndPassword(data: checkUserAndPasswordModel, request: Request):
         return {
             "message": False
         }
-    isUser, isPassword = server.checkUserAndPassword(data.email)
+    isUser, isPassword, isBiometric = server.checkUserAndPassword(data.email)
     return{
         "isUser": isUser,
-        "isPassword": isPassword
+        "isPassword": isPassword,
+        "isBiometric": isBiometric
     }
 
 #* Route to check the correct password

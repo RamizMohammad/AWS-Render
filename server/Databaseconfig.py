@@ -234,11 +234,11 @@ class ConfessServer():
             docs = self.db.collection("Confession-UserData").where("email", "==", email).limit(1).stream()
             for doc in docs:
                 userData = doc.to_dict()
-                return True, userData.get('isPassword', False)
-            return False, False
+                return True, userData.get('isPassword', False), userData.get("isBiometric")
+            return False, False, False
         except Exception as e:
             self.send_telegram_log(f"Error in checking password:\n{e}")
-            return False, False
+            return False, False, False
         
     def checkForCorrectPassword(self, email:str, password: str) -> bool:
         
