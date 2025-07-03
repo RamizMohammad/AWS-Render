@@ -10,6 +10,7 @@ class addUserData(BaseModel):
     about: str
     date: str
     isPassword: bool
+    isBiometric: bool
     password: Optional[str] = None
 
     @model_validator(mode='after')
