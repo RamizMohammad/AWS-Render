@@ -242,10 +242,30 @@ def updateAbout(data: updateAboutData,request: Request):
         return{
             "message": False
         }
-    result = server.updateAboutData(about=data.about, email=data.email)
-    return{
-        "message": result
-    }
+    isStatus, label = modratorServer.checkModration(post=data.about)
+    if(isStatus):
+        if(label == "safe"):
+            result = server.updateAboutData(about=data.about, email=data.email)
+            if(result):
+                return{
+                    "message": result,
+                    "label": label
+                }
+            else:
+                return{
+                    "message": result,
+                    "label": label
+                }
+        else:
+            return{
+                "message": False,
+                "label": label
+            }
+    else:
+        return{
+            "message": False,
+            "label": None
+        }
 
 #! ----------- SYSTEM STATUS + KEEP ALIVE -----------
 
