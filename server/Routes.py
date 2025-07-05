@@ -224,12 +224,14 @@ def getProfileDetails(data: checkUserEmail, request: Request):
     if aliasName is not None and about is not None:
         return{
             "message": True,
+            "email": data.email,
             "aliasName": aliasName,
             "about": about
         }
     else:
         return{
             "message": False,
+            "email": None,
             "aliasName": None,
             "about": None
         }
