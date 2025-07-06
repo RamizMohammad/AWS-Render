@@ -256,6 +256,22 @@ class ConfessServer():
             self.send_telegram_log(f"Error in checking password:\n{e}")
             return False
 
+    def updateBiometricStatus(self, email: str):
+        try:
+            docs = self.db.collection("Confession-UserData").where("email", "==", email).limit(1).stream()
+            for doc in docs:
+                doc_ref = self.db.collection("Confession-UserData").document(doc.id)
+                userdata = doc.to_dict()
+                if "isBiometric" not in userdata or not isinstance(userdata["isBiometric"], bool):
+                    return False  # Field missing or not boolean
+                new_status = not userdata["isBiometric"]
+                doc_ref.update({"isBiometric": new_status})
+                return True
+            return False
+        except Exception as e:
+            self.send_telegram_log("There is an error: " + str(e))
+            return False
+
     #!-----------------------------------------------
     #! Logs Saver
     #!-----------------------------------------------

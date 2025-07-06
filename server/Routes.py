@@ -134,6 +134,17 @@ def checkPassword(data: checkPassword, request: Request):
     return{
         "message": status
     }
+
+@app.post('/biometric')
+def changeBiometricStatus(data: checkUserEmail, request: Request):
+    if not validate.validate(request.headers.get("x-api-key")):
+        return {
+            "message": False
+        }
+    status = server.updateBiometricStatus(data.email)
+    return{
+        "message": status
+    }
 #! ----------- PASSWORD RESET REQUEST FLOW -----------
 
 #* Route to forgot the password
@@ -175,7 +186,8 @@ async def requestUserPasswordReset(data: requestResetModel, request: Request):
 async def addPost(data: postsDataModel, request: Request):
     if not validate.validate(request.headers.get("x-api-key")):
         return {
-            "message": False
+            "message": False,
+            "label": None
         }
 
     isStatus, Label = modratorServer.checkModration(data.post)
@@ -215,11 +227,17 @@ async def addPost(data: postsDataModel, request: Request):
 def getProfileDetails(data: checkUserEmail, request: Request):
     if not validate.validate(request.headers.get("x-api-key")):
         return{
-            "message": False
+            "message" : False,
+            "email": None,
+            "aliasName": None,
+            "about": None
         }
     if not server.checkUser(data.email):
         return{
-            "message" : False
+            "message" : False,
+            "email": None,
+            "aliasName": None,
+            "about": None
         }
     aliasName, about = server.getProfileDetails(data.email)
     if aliasName is not None and about is not None:
@@ -241,7 +259,8 @@ def getProfileDetails(data: checkUserEmail, request: Request):
 def updateAbout(data: updateAboutData,request: Request):
     if not validate.validate(request.headers.get("x-api-key")):
         return{
-            "message": False
+            "message": False,
+            "label": None
         }
     isStatus, label = modratorServer.checkModration(post=data.about)
     if(isStatus):
