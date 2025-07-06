@@ -92,6 +92,10 @@ class ConfessServer():
     #* Algorithm to delete the user
     def deleteExistingUser(self, email: str) -> bool:
         try:
+            posts = self.db.collection("Confession-Posts").where("email", "==", email).stream()
+            for post in posts:
+                self.db.collection("Confession-Posts").document(post.id).delete()
+
             users = self.db.collection("Confession-UserData").where("email", "==", email).limit(1).stream()
             userErased = False
             for user in users:
