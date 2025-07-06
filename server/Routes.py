@@ -198,9 +198,10 @@ async def addPost(data: postsDataModel, request: Request):
                     "label": Label
                 }
         else:
+            readable_label = Label.replace("_", " ")
             return{
                 "message": False,
-                "label": Label
+                "label": readable_label
             }
     if isStatus is not True or Label is None:
         return{
@@ -257,9 +258,10 @@ def updateAbout(data: updateAboutData,request: Request):
                     "label": label
                 }
         else:
+            readable_label = label.replace("_", " ")
             return{
                 "message": False,
-                "label": label
+                "label": readable_label
             }
     else:
         return{
