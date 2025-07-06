@@ -44,6 +44,17 @@ class ConfessServer():
             self.send_telegram_log(f"Error in post saving\n{e}")
             return False
 
+    def aliasNameFinder(self, email: str):
+        try:
+            if(self.checkUser(email)):
+                users = self.db.collection("Confession-UserData").where("email", "==", email).limit(1).stream()
+                for user in users:
+                    detail = user.to_dict()
+                    return detail.get("aliasName")
+                return None
+            return None
+        except Exception as e:
+            return None
     #! ──────────────────────────────────────────────
     #! 🧑‍💼 User Account Management
     #! ──────────────────────────────────────────────
