@@ -301,7 +301,7 @@ class ConfessServer():
     #! Chech for password protection
     #! ---------------------------------------------
 
-    def checkUserAndPassword(self, email: str) -> Tuple[bool, bool]:
+    def checkUserAndPassword(self, email: str) -> Tuple[bool, bool, bool]:
         try:
             docs = self.db.collection("Confession-UserData").where("email", "==", email).limit(1).stream()
             for doc in docs:
