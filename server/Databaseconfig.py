@@ -240,6 +240,43 @@ class ConfessServer():
         except Exception as e:
             self.send_telegram_log(f"Error marking token:\n{e}")
 
+    #!--------------------------------------------
+    #! Post Fetch
+    #!--------------------------------------------
+
+    def fetchAllPost(self, lastdate: str, postLimit: int = 10):
+        try:
+            postFetchRefrence = self.db.collection("Confession-Posts")
+            if not lastdate:
+                self.send_telegram_log("There is a missign last date")
+                return{
+                    "status": "error",
+                    "posts": []
+                }
+            query = postFetchRefrence.order_by("date", direction=firestore.Query.DESCENDING)\
+                .start_after({"date": lastdate})\
+                    .limit(postLimit)
+            docs = query.stream()
+            posts = [doc.to_dict() for doc in docs]
+
+            if not posts:
+                return{
+                    "status": "empty",
+                    "posts": []
+                }
+            
+            return{
+                "status": "done",
+                "posts": posts
+            }
+        except Exception as e:
+            self.send_telegram_log(f"There we found error:\n{e}")
+            return{
+                "status": "error",
+                "posts": []
+            }
+
+
     #! ---------------------------------------------
     #! Chech for password protection
     #! ---------------------------------------------

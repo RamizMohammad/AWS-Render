@@ -222,6 +222,17 @@ async def addPost(data: postsDataModel, request: Request):
             "label": None
         }
 
+#!---------Post Fetch-----------------------------
+
+@app.post('/fetch-allPosts')
+def fetchAllPosts(data: fetchAllPosts, request: Request):
+    if not validate.validate(request.headers.get("x-api-key")):
+        return {
+            "status": "error",
+            "posts": []
+        }
+    return server.fetchAllPost(data.lastDate)
+
 #! ------------Profile Details----------------------
 
 @app.post('/get-profile')

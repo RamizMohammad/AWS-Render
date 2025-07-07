@@ -20,6 +20,9 @@ class addUserData(BaseModel):
             raise ValueError("Password must be provided if isPassword is True")
         return self
 
+class fetchAllPosts(BaseModel):
+    lastDate: str
+
 class updateAboutData(BaseModel):
     email: str
     about: str
