@@ -231,7 +231,7 @@ def fetchAllPosts(data: fetchAllPosts, request: Request):
             "status": "error",
             "posts": []
         }
-    last_dt = datetime.fromisoformat(data.lastDate)
+    last_dt = datetime.datetime.fromisoformat(data.lastDate)
     return server.fetchAllPost(last_dt)
 
 #! ------------Profile Details----------------------
