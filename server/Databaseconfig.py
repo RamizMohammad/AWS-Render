@@ -253,9 +253,14 @@ class ConfessServer():
                     "status": "error",
                     "posts": []
                 }
-            query = postFetchRefrence.order_by("date", direction=firestore.Query.DESCENDING)\
-                .start_after([lastdate])\
-                    .limit(postLimit)
+            if(lastDate == "empty"):
+                query = postFetchRefrence.order_by("date", direction=firestore.Query.DESCENDING).limit(postLimit)
+            else:
+                last_dt = datetime.datetime.fromisoformat(data.lastDate)
+                query = postFetchRefrence.order_by("date", direction=firestore.Query.DESCENDING)\
+                    .start_after([last_dt])\
+                        .limit(postLimit)
+                        
             docs = query.stream()
             posts = [doc.to_dict() for doc in docs]
 
