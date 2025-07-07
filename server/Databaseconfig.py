@@ -246,40 +246,55 @@ class ConfessServer():
 
     def fetchAllPost(self, lastdate: str, postLimit: int = 10):
         try:
-            postFetchRefrence = self.db.collection("Confession-Posts")
+            postFetchReference = self.db.collection("Confession-Posts")
+
             if not lastdate:
-                self.send_telegram_log("There is a missign last date")
-                return{
+                self.send_telegram_log("Missing last date")
+                return {
                     "status": "error",
                     "posts": []
                 }
-            if(lastdate == "empty"):
-                query = postFetchRefrence.order_by("date", direction=firestore.Query.DESCENDING).limit(postLimit)
+
+            posts = []
+
+            if lastdate == "empty":
+                # First call: Just get newest posts
+                query = postFetchReference.order_by("date", direction=firestore.Query.DESCENDING).limit(postLimit)
+                docs = query.stream()
+                posts = [doc.to_dict() for doc in docs]
+
             else:
                 last_dt = datetime.datetime.fromisoformat(lastdate)
-                query = postFetchRefrence.order_by("date", direction=firestore.Query.DESCENDING)\
+
+                # Fetch newer posts (start_after)
+                query_newer = postFetchReference.order_by("date", direction=firestore.Query.DESCENDING)\
                     .start_after([last_dt])\
                         .limit(postLimit)
+                newer_docs = list(query_newer.stream())
+                posts = [doc.to_dict() for doc in newer_docs]
 
-            docs = query.stream()
-            posts = [doc.to_dict() for doc in docs]
+                # If less than postLimit, fetch older posts (end_before)
+                if len(posts) < postLimit:
+                    needed = postLimit - len(posts)
 
-            if not posts:
-                return{
-                    "status": "empty",
-                    "posts": []
-                }
-            
-            return{
-                "status": "done",
+                    query_older = postFetchReference.order_by("date", direction=firestore.Query.DESCENDING)\
+                        .end_before([last_dt])\
+                            .limit(needed)
+                    older_docs = list(query_older.stream())
+                    posts += [doc.to_dict() for doc in older_docs]
+
+            return {
+                "status": "done" if posts else "empty",
                 "posts": posts
             }
+
         except Exception as e:
-            self.send_telegram_log(f"There we found error:\n{e}")
-            return{
+            self.send_telegram_log(f"Error in fetchAllPost:\n{e}")
+            return {
                 "status": "error",
                 "posts": []
             }
+
 
 
     #! ---------------------------------------------
