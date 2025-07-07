@@ -253,7 +253,7 @@ class ConfessServer():
                     "status": "error",
                     "posts": []
                 }
-            if(lastDate == "empty"):
+            if(lastdate == "empty"):
                 query = postFetchRefrence.order_by("date", direction=firestore.Query.DESCENDING).limit(postLimit)
             else:
                 last_dt = datetime.datetime.fromisoformat(lastdate)
