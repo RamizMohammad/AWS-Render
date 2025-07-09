@@ -342,13 +342,13 @@ class ConfessServer():
             self.send_telegram_log("There is an error: " + str(e))
             return False
 
-    def updateBioandPass(self, email: str, password: str) -> bool:
+    def updateBioandPass(self, email: str, password: str, isBiometric: bool) -> bool:
         try:
             docs = self.db.collection("Confession-UserData").where("email", "==", email).limit(1).stream()
             for doc in docs:
                 doc.reference.update({
                     "isPassword": True,
-                    "isBiometric": True,
+                    "isBiometric": isBiometric,
                     "password": password
                 })
                 return True

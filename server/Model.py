@@ -50,6 +50,7 @@ class checkPassword(BaseModel):
 class addPassword(BaseModel):
     email: str
     password: str
+    isBiometric: bool
 
 class postsDataModel(BaseModel):
     email: str

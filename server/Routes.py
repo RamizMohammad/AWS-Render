@@ -152,7 +152,7 @@ def UpdatePasswordState(data: addPassword, request:Request):
         return {
             "message": False
         }
-    status = server.updateBioandPass(email=data.email, password=data.password)
+    status = server.updateBioandPass(email=data.email, password=data.password, isBiometric=data.isBiometric)
     return{
         "message": status
     }
