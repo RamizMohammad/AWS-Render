@@ -47,6 +47,10 @@ class checkPassword(BaseModel):
     email: str
     password: str
 
+class addPassword(BaseModel):
+    email: str
+    password: str
+
 class postsDataModel(BaseModel):
     email: str
     post: str
