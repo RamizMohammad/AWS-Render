@@ -295,8 +295,6 @@ class ConfessServer():
                 "posts": []
             }
 
-
-
     #! ---------------------------------------------
     #! Chech for password protection
     #! ---------------------------------------------
@@ -342,6 +340,21 @@ class ConfessServer():
             return False
         except Exception as e:
             self.send_telegram_log("There is an error: " + str(e))
+            return False
+
+    def updateBioandPass(self, email: str, password: str) -> bool:
+        try:
+            docs = self.db.collection("Confession-UserData").where("email", "==", email).limit(1).stream()
+            for doc in docs:
+                doc.reference.update({
+                    "isPassword": True,
+                    "isBiometric": True,
+                    "password": password
+                })
+                return True
+            return False  # No matching document found
+        except Exception as e:
+            self.send_telegram_log("There is an error in updateBioandPass: " + str(e))
             return False
 
     #!-----------------------------------------------

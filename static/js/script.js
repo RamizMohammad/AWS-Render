@@ -91,8 +91,9 @@ async function validateToken(token) {
 async function resetPassword(token, newPassword) {
   try {
     setLoading(true);
-
-    const response = await fetch('https://confess-ysj8.onrender.com/reset-password', {
+    const BASE_URL = window.APP_CONFIG?.BASE_URL;
+    const url = `${BASE_URL}/reset-password`
+    const response = await fetch(url, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

@@ -145,6 +145,18 @@ def changeBiometricStatus(data: checkUserEmail, request: Request):
     return{
         "message": status
     }
+
+@app.post('/add-password')
+def UpdatePasswordState(data:checkPassword, request:Request):
+    if not validate.validate(request.headers.get("x-api-key")):
+        return {
+            "message": False
+        }
+    status = server.updateBioandPass(email=data.email, password=data.password)
+    return{
+        "message": status
+    }
+    
 #! ----------- PASSWORD RESET REQUEST FLOW -----------
 
 #* Route to forgot the password
