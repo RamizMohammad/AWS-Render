@@ -1,7 +1,22 @@
 {% extends "base.html" %}
-{% block subject %}Your Account Has Been Deleted{% endblock %}
+
+{% block subject %}
+  Your Account Has Been Permanently Deleted
+{% endblock %}
+
 {% block content %}
-<p>Hi <strong>{{ name }}</strong>,</p>
-<p>Your account with <strong>{{ email }}</strong> has been successfully deleted.</p>
-<p>If this was a mistake, contact us within 7 days to recover your account.</p>
+  <p>Hi <strong>{{ name }}</strong>,</p>
+
+  <p>This is to confirm that your account registered with the email <strong>{{ email }}</strong> has been permanently deleted from <strong>Confess</strong>.</p>
+
+  <p>We understand this may have been a difficult decision, and we want to thank you sincerely for being part of our community. Whether you shared a thought, found a voice, or simply listened — your presence made a difference.</p>
+
+  <p>As per our policy, this action is irreversible. All your data, preferences, and activity history have been securely removed and cannot be restored.</p>
+
+  <p>If you have any questions or need to speak with us regarding your data or this process, feel free to reach out anytime.</p>
+
+  <a href="teamconfess.app@gmail.com" class="btn">Contact Support</a>
+
+  <p style="margin-top: 30px;">We wish you nothing but the best ahead. Thank you for being with us, even if just for a while.</p>
+  <p>— The Confess Team</p>
 {% endblock %}

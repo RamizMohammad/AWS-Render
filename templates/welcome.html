@@ -1,11 +1,23 @@
 {% extends "base.html" %}
-{% block subject %}Welcome to Our Platform{% endblock %}
+
+{% block subject %}
+  🎉 Welcome to Confess, {{ name }}!
+{% endblock %}
+
 {% block content %}
-<p>Hello <strong>{{ name }}</strong>,</p>
-<p>We're excited to have you on board!</p>
-<ul>
-  <li><strong>Email:</strong> {{ email }}</li>
-  <li><strong>Joined:</strong> {{ date }}</li>
-</ul>
-<p>Enjoy the experience with us!</p>
+  <p>Hello <strong>{{ name }}</strong>,</p>
+
+  <p>We're absolutely thrilled to have you join the <strong>Confess</strong> community! 🎊</p>
+
+  <p>Here are your account details:</p>
+  <ul style="list-style: none; padding-left: 0;">
+    <li>📧 <strong>Email:</strong> {{ email }}</li>
+    <li>🗓️ <strong>Joined:</strong> {{ date }}</li>
+  </ul>
+
+  <p>We're here to help you share, connect, and explore freely and anonymously. Your journey with us starts now — and it's going to be amazing. 💫</p>
+
+  <p>If you ever have questions or need help, feel free to reach out. We're always listening.</p>
+
+  <p style="margin-top: 30px;">With gratitude,<br><strong>The Confess Team</strong></p>
 {% endblock %}
