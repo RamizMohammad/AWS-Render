@@ -314,7 +314,8 @@ class ConfessServer():
                     "post": data.get("post", ""),
                     "email": data.get("email", ""),
                     "postId": data.get("postId", ""),
-                    "date": self.formator.dateFormatMaker(date),
+                    "date": date.get("date",""),
+                    "formatDate": self.formator.dateFormatMaker(data.get("date", ""))
                 })
 
             return {
