@@ -295,7 +295,7 @@ class ConfessServer():
                     return {"status": "error", "posts": [], "message": "Invalid date format"}
 
                 # Case 2: Load newer posts than last seen (ASCENDING order, reverse result)
-                if topDate:
+                if endDate:
                     self.send_telegram_log(f"🔼 topDate=True → Fetching NEWER posts AFTER {last_dt}")
                     query = postFetchReference\
                         .order_by("date", direction=firestore.Query.ASCENDING)\
@@ -305,7 +305,7 @@ class ConfessServer():
                     self.send_telegram_log(f"✅ Retrieved {len(docs)} newer posts (reversed)")
 
                 # Case 3: Load older posts than last seen (DESCENDING order)
-                elif endDate:
+                elif topDate:
                     self.send_telegram_log(f"🔽 endDate=True → Fetching OLDER posts BEFORE {last_dt}")
                     query = postFetchReference\
                         .order_by("date", direction=firestore.Query.DESCENDING)\
