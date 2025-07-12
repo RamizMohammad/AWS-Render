@@ -277,10 +277,11 @@ class ConfessServer():
             postFetchReference = self.db.collection("Confession-Posts")
             posts = []
 
+            # Initial load — latest posts
             if date == "" or date.lower() == "empty":
-                # Initial load: latest posts
+                print("🚀 Fetching initial posts (latest)")
                 query = postFetchReference.order_by("date", direction=firestore.Query.DESCENDING).limit(postLimit)
-                docs = query.stream()
+                docs = list(query.stream())
 
             else:
                 try:
@@ -293,36 +294,44 @@ class ConfessServer():
                         "message": "Invalid date format"
                     }
 
-                try:
-                    if topDate:
-                        # Swipe-to-refresh → fetch newer posts
-                        query = postFetchReference\
-                            .where("date", ">", last_dt)\
-                            .order_by("date", direction=firestore.Query.ASCENDING)\
+                if topDate:
+                    print(f"🔼 Swipe-to-refresh: Fetching posts newer than {last_dt}")
+                    try:
+                        query = postFetchReference \
+                            .where("date", ">", last_dt) \
+                            .order_by("date", direction=firestore.Query.ASCENDING) \
                             .limit(postLimit)
-                        docs = list(query.stream())[::-1]  # Reverse for newest-first order
-
-                    elif endDate:
-                        # Infinite scroll → fetch older posts
-                        query = postFetchReference\
-                            .where("date", "<", last_dt)\
-                            .order_by("date", direction=firestore.Query.DESCENDING)\
-                            .limit(postLimit)
-                        docs = query.stream()
-
-                    else:
+                        docs = list(query.stream())[::-1]
+                        print(f"✅ Found {len(docs)} newer posts")
+                    except Exception as e:
+                        self.send_telegram_log(f"Missing index for topDate query:\n{e}")
                         return {
                             "status": "error",
-                            "message": "Either topDate or endDate must be true",
+                            "message": "Firestore index required for topDate. Check console.",
                             "posts": []
                         }
 
-                except Exception as e:
-                    # 🔥 Firestore may require an index: return link if available
-                    self.send_telegram_log(f"Firestore query failed. Possibly missing index.\n{e}")
+                elif endDate:
+                    print(f"🔽 Infinite scroll: Fetching posts older than {last_dt}")
+                    try:
+                        query = postFetchReference \
+                            .where("date", "<", last_dt) \
+                            .order_by("date", direction=firestore.Query.DESCENDING) \
+                            .limit(postLimit)
+                        docs = list(query.stream())
+                        print(f"✅ Found {len(docs)} older posts")
+                    except Exception as e:
+                        self.send_telegram_log(f"Missing index for endDate query:\n{e}")
+                        return {
+                            "status": "error",
+                            "message": "Firestore index required for endDate. Check console.",
+                            "posts": []
+                        }
+
+                else:
                     return {
                         "status": "error",
-                        "message": f"Firestore query failed. Possibly missing index.\n{e}",
+                        "message": "Either topDate or endDate must be true",
                         "posts": []
                     }
 
@@ -330,7 +339,7 @@ class ConfessServer():
                 data = doc.to_dict()
                 raw_date = data.get("date", "")
 
-                # Convert Firestore Timestamp to ISO
+                # Handle Firestore Timestamp or ISO string
                 if hasattr(raw_date, "isoformat"):
                     iso_date = raw_date.isoformat()
                 else:
@@ -351,7 +360,7 @@ class ConfessServer():
             }
 
         except Exception as e:
-            self.send_telegram_log(f"Error in fetchAllPost:\n{e}")
+            self.send_telegram_log(f"🔥 Unexpected error in fetchAllPost:\n{e}")
             return {
                 "status": "error",
                 "posts": [],
