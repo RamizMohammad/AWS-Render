@@ -48,6 +48,11 @@ class checkPassword(BaseModel):
     email: str
     password: str
 
+class updatePassword(BaseModel):
+    email: str
+    oldPassword: str
+    newPassword: str
+
 class addPassword(BaseModel):
     email: str
     password: str

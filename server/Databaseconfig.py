@@ -240,6 +240,32 @@ class ConfessServer():
         except Exception as e:
             self.send_telegram_log(f"Error marking token:\n{e}")
 
+    def updateUserCurrentPassword(self, email: str, oldPassword: str, newPassword: str):
+        try:
+            if(self.checkForCorrectPassword(email=email, password=oldPassword)):
+                docs = self.db.collection("Confession-UserData").where("email", "==", email).limit(1).stream()
+                for doc in docs:
+                    doc.reference.update({"password": newPassword})
+                    return{
+                        "message": True,
+                        "label": "done"
+                    }
+                return{
+                    "message": False,
+                    "label": None
+                }
+            else:
+                return{
+                    "message": True,
+                    "label": "wrong"
+                }
+        except Exception as e:
+            self.send_telegram_log(f"There is an error:\n{e}")
+            return{
+                "message": False,
+                "label": None
+            }
+
     #!--------------------------------------------
     #! Post Fetch
     #!--------------------------------------------
@@ -311,7 +337,6 @@ class ConfessServer():
             return False, False, False
         
     def checkForCorrectPassword(self, email:str, password: str) -> bool:
-        
         if not self.checkUser(email):
             return False
         

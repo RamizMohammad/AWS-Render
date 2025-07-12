@@ -157,6 +157,15 @@ def UpdatePasswordState(data: addPassword, request:Request):
         "message": status
     }
 
+@app.post('/change-password')
+def updateUserCurrentPassword(data: updatePassword, request: Request):
+    if not validate.validate(request.headers.get("x-api-key")):
+        return {
+            "message": False,
+            "label": None
+        }
+    
+
 #! ----------- PASSWORD RESET REQUEST FLOW -----------
 
 #* Route to forgot the password
