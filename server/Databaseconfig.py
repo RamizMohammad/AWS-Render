@@ -274,61 +274,59 @@ class ConfessServer():
 
     def fetchAllPost(self, date: str, topDate: bool, endDate: bool, postLimit: int = 10):
         try:
+            self.send_telegram_log(f"📥 Received Request:\ndate={date}\ntopDate={topDate}\nendDate={endDate}")
             postFetchReference = self.db.collection("Confession-Posts")
             posts = []
 
-            # Initial load — latest posts
-            if date == "" or date.lower() == "empty":
-                print("🚀 Fetching initial posts (latest)")
+            if not date or date.lower() == "empty":
+                self.send_telegram_log("🟢 Initial load: Fetch latest posts")
                 query = postFetchReference.order_by("date", direction=firestore.Query.DESCENDING).limit(postLimit)
                 docs = list(query.stream())
+                self.send_telegram_log(f"✅ Found {len(docs)} posts in initial load")
 
             else:
                 try:
                     last_dt = datetime.datetime.fromisoformat(date)
                 except Exception as e:
-                    self.send_telegram_log(f"Invalid date format passed: {date}")
+                    self.send_telegram_log(f"❌ Invalid date format passed: {date}\nError: {e}")
                     return {
                         "status": "error",
                         "posts": [],
                         "message": "Invalid date format"
                     }
 
+                self.send_telegram_log(f"🕒 Parsed date: {last_dt}")
+
                 if topDate:
-                    print(f"🔼 Swipe-to-refresh: Fetching posts newer than {last_dt}")
+                    self.send_telegram_log(f"🔼 Swipe-to-refresh: Fetching posts newer than {last_dt}")
                     try:
-                        query = postFetchReference \
-                            .where("date", ">", last_dt) \
-                            .order_by("date", direction=firestore.Query.ASCENDING) \
-                            .limit(postLimit)
+                        query = postFetchReference.where("date", ">", last_dt).order_by("date", direction=firestore.Query.ASCENDING).limit(postLimit)
                         docs = list(query.stream())[::-1]
-                        print(f"✅ Found {len(docs)} newer posts")
+                        self.send_telegram_log(f"✅ Retrieved {len(docs)} newer posts")
                     except Exception as e:
-                        self.send_telegram_log(f"Missing index for topDate query:\n{e}")
+                        self.send_telegram_log(f"❌ Firestore topDate index missing or error: {e}")
                         return {
                             "status": "error",
-                            "message": "Firestore index required for topDate. Check console.",
+                            "message": str(e),
                             "posts": []
                         }
 
                 elif endDate:
-                    print(f"🔽 Infinite scroll: Fetching posts older than {last_dt}")
+                    self.send_telegram_log(f"🔽 Infinite scroll: Fetching posts older than {last_dt}")
                     try:
-                        query = postFetchReference \
-                            .where("date", "<", last_dt) \
-                            .order_by("date", direction=firestore.Query.DESCENDING) \
-                            .limit(postLimit)
+                        query = postFetchReference.where("date", "<", last_dt).order_by("date", direction=firestore.Query.DESCENDING).limit(postLimit)
                         docs = list(query.stream())
-                        print(f"✅ Found {len(docs)} older posts")
+                        self.send_telegram_log(f"✅ Retrieved {len(docs)} older posts")
                     except Exception as e:
-                        self.send_telegram_log(f"Missing index for endDate query:\n{e}")
+                        self.send_telegram_log(f"❌ Firestore endDate index missing or error: {e}")
                         return {
                             "status": "error",
-                            "message": "Firestore index required for endDate. Check console.",
+                            "message": str(e),
                             "posts": []
                         }
 
                 else:
+                    self.send_telegram_log("⚠️ Invalid flags: Neither topDate nor endDate is true")
                     return {
                         "status": "error",
                         "message": "Either topDate or endDate must be true",
@@ -339,7 +337,9 @@ class ConfessServer():
                 data = doc.to_dict()
                 raw_date = data.get("date", "")
 
-                # Handle Firestore Timestamp or ISO string
+                # Inspect type
+                self.send_telegram_log(f"🔎 Post ID: {data.get('postId', 'N/A')} | Date type: {type(raw_date)} | Raw Date: {raw_date}")
+
                 if hasattr(raw_date, "isoformat"):
                     iso_date = raw_date.isoformat()
                 else:
@@ -354,6 +354,7 @@ class ConfessServer():
                     "formatDate": self.formator.dateFormatMaker(raw_date)
                 })
 
+            self.send_telegram_log(f"📤 Sending {len(posts)} posts back to client.")
             return {
                 "status": "done" if posts else "empty",
                 "posts": posts
