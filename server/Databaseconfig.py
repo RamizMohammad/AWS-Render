@@ -287,16 +287,17 @@ class ConfessServer():
 
                 if topDate:
                     # Swipe-to-refresh → newer posts
-                    query = postFetchReference.order_by("date", direction=firestore.Query.ASCENDING)\
-                        .start_after([last_dt])\
+                    query = postFetchReference\
+                        .where("date", ">", last_dt)\
+                        .order_by("date", direction=firestore.Query.ASCENDING)\
                         .limit(postLimit)
-                    docs = query.stream()
-                    docs = list(docs)[::-1]  # Reverse to maintain descending order
+                    docs = list(query.stream())[::-1]  # Reverse to maintain descending order
 
                 elif endDate:
                     # Scroll to bottom → older posts
-                    query = postFetchReference.order_by("date", direction=firestore.Query.DESCENDING)\
-                        .start_after([last_dt])\
+                    query = postFetchReference\
+                        .where("date", "<", last_dt)\
+                        .order_by("date", direction=firestore.Query.DESCENDING)\
                         .limit(postLimit)
                     docs = query.stream()
 
