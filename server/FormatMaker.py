@@ -1,6 +1,7 @@
 import datetime
 
 class formatMaker:
+    @staticmethod
     def dateFormatMaker(iso_string: str) -> str:
         try:
             date = datetime.datetime.fromisoformat(iso_string)
@@ -19,14 +20,13 @@ class formatMaker:
                 return f"{delta.days // 30}m"
             else:
                 return f"{delta.days // 365}y"
-            
         except:
             return "Unknown"
-        
+
+    @staticmethod
     def countFormat(num: int) -> str:
-        
-        if num >= 1000000:
-            return f"{num / 1000000:.1f}M"
-        if num >= 1000:
-            return f"{num / 1000:.1f}K"
+        if num >= 1_000_000:
+            return f"{num / 1_000_000:.1f}M"
+        elif num >= 1_000:
+            return f"{num / 1_000:.1f}K"
         return str(num)
