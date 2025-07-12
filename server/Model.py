@@ -22,7 +22,9 @@ class addUserData(BaseModel):
         return self
 
 class fetchAllPosts(BaseModel):
-    lastDate: str
+    date: str
+    topDate: bool
+    endDate: bool
 
 class updateAboutData(BaseModel):
     email: str

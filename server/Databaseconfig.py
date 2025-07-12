@@ -6,6 +6,7 @@ import uuid
 from typing import Tuple
 from fastapi import UploadFile
 from .emailUtils import EmailManager
+from .FormatMaker import formatMaker
 
 class ConfessServer():
     def __init__(self):
@@ -14,6 +15,7 @@ class ConfessServer():
         self.chatId = os.environ["CHAT_ID"]
         self.BUCKET_NAME = os.environ["BUCKET_NAME"]
         self.emailServer = EmailManager()
+        self.formator = formatMaker()
 
         try:
             #* Initialize Firebase App only once
@@ -270,44 +272,50 @@ class ConfessServer():
     #! Post Fetch
     #!--------------------------------------------
 
-    def fetchAllPost(self, lastdate: str, postLimit: int = 10):
+    def fetchAllPost(self, date: str, topDate: bool, endDate: bool, postLimit: int = 10):
         try:
             postFetchReference = self.db.collection("Confession-Posts")
-
-            if not lastdate:
-                self.send_telegram_log("Missing last date")
-                return {
-                    "status": "error",
-                    "posts": []
-                }
-
             posts = []
 
-            if lastdate == "empty":
-                # First call: Just get newest posts
+            if not date:
+                # Initial load: fetch latest posts
                 query = postFetchReference.order_by("date", direction=firestore.Query.DESCENDING).limit(postLimit)
                 docs = query.stream()
-                posts = [doc.to_dict() for doc in docs]
 
             else:
-                last_dt = datetime.datetime.fromisoformat(lastdate)
+                last_dt = datetime.datetime.fromisoformat(date)
 
-                # Fetch newer posts (start_after)
-                query_newer = postFetchReference.order_by("date", direction=firestore.Query.DESCENDING)\
-                    .start_after([last_dt])\
+                if topDate:
+                    # Swipe-to-refresh → newer posts
+                    query = postFetchReference.order_by("date", direction=firestore.Query.ASCENDING)\
+                        .start_after([last_dt])\
                         .limit(postLimit)
-                newer_docs = list(query_newer.stream())
-                posts = [doc.to_dict() for doc in newer_docs]
+                    docs = query.stream()
+                    docs = list(docs)[::-1]  # Reverse to maintain descending order
 
-                # If less than postLimit, fetch older posts (end_before)
-                if len(posts) < postLimit:
-                    needed = postLimit - len(posts)
+                elif endDate:
+                    # Scroll to bottom → older posts
+                    query = postFetchReference.order_by("date", direction=firestore.Query.DESCENDING)\
+                        .start_after([last_dt])\
+                        .limit(postLimit)
+                    docs = query.stream()
 
-                    query_older = postFetchReference.order_by("date", direction=firestore.Query.DESCENDING)\
-                        .end_before([last_dt])\
-                            .limit(needed)
-                    older_docs = list(query_older.stream())
-                    posts += [doc.to_dict() for doc in older_docs]
+                else:
+                    return {
+                        "status": "error",
+                        "message": "Invalid flags: either topDate or endDate must be true",
+                        "posts": []
+                    }
+
+            for doc in docs:
+                data = doc.to_dict()
+                posts.append({
+                    "aliasName": data.get("aliasName", "Anonymous"),
+                    "post": data.get("post", ""),
+                    "email": data.get("email", ""),
+                    "postId": data.get("postId", ""),
+                    "date": self.formator.dateFormatMaker(data.get("date", "")),
+                })
 
             return {
                 "status": "done" if posts else "empty",
@@ -318,7 +326,8 @@ class ConfessServer():
             self.send_telegram_log(f"Error in fetchAllPost:\n{e}")
             return {
                 "status": "error",
-                "posts": []
+                "posts": [],
+                "message": str(e)
             }
 
     #! ---------------------------------------------
