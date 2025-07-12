@@ -164,7 +164,11 @@ def updateUserCurrentPassword(data: updatePassword, request: Request):
             "message": False,
             "label": None
         }
-    
+    return server.updateUserCurrentPassword(
+        email=data.email, 
+        oldPassword=data.oldPassword, 
+        newPassword=data.newPassword
+        )
 
 #! ----------- PASSWORD RESET REQUEST FLOW -----------
 
