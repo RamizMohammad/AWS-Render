@@ -274,59 +274,45 @@ class ConfessServer():
 
     def fetchAllPost(self, date: str, topDate: bool, endDate: bool, postLimit: int = 10):
         try:
-            self.send_telegram_log(f"📥 Received Request:\ndate={date}\ntopDate={topDate}\nendDate={endDate}")
+            self.send_telegram_log(f"📥 Received:\n📅 date={date}\n🔼 topDate={topDate}\n🔽 endDate={endDate}")
+
             postFetchReference = self.db.collection("Confession-Posts")
             posts = []
 
             if not date or date.lower() == "empty":
-                self.send_telegram_log("🟢 Initial load: Fetch latest posts")
+                self.send_telegram_log("🟢 Initial load: latest posts")
                 query = postFetchReference.order_by("date", direction=firestore.Query.DESCENDING).limit(postLimit)
                 docs = list(query.stream())
-                self.send_telegram_log(f"✅ Found {len(docs)} posts in initial load")
+                self.send_telegram_log(f"✅ Found {len(docs)} latest posts")
 
             else:
                 try:
                     last_dt = datetime.datetime.fromisoformat(date)
+                    self.send_telegram_log(f"📌 Parsed date to datetime: {last_dt}")
                 except Exception as e:
-                    self.send_telegram_log(f"❌ Invalid date format passed: {date}\nError: {e}")
-                    return {
-                        "status": "error",
-                        "posts": [],
-                        "message": "Invalid date format"
-                    }
-
-                self.send_telegram_log(f"🕒 Parsed date: {last_dt}")
+                    self.send_telegram_log(f"❌ Invalid date format: {date}\nError: {e}")
+                    return {"status": "error", "posts": [], "message": "Invalid date format"}
 
                 if topDate:
-                    self.send_telegram_log(f"🔼 Swipe-to-refresh: Fetching posts newer than {last_dt}")
-                    try:
-                        query = postFetchReference.where("date", ">", last_dt).order_by("date", direction=firestore.Query.ASCENDING).limit(postLimit)
-                        docs = list(query.stream())[::-1]
-                        self.send_telegram_log(f"✅ Retrieved {len(docs)} newer posts")
-                    except Exception as e:
-                        self.send_telegram_log(f"❌ Firestore topDate index missing or error: {e}")
-                        return {
-                            "status": "error",
-                            "message": str(e),
-                            "posts": []
-                        }
+                    self.send_telegram_log(f"🔼 topDate=True → Fetching newer posts after {last_dt}")
+                    query = postFetchReference\
+                        .order_by("date", direction=firestore.Query.ASCENDING)\
+                        .start_after([last_dt])\
+                        .limit(postLimit)
+                    docs = list(query.stream())[::-1]
+                    self.send_telegram_log(f"✅ Retrieved {len(docs)} newer posts")
 
                 elif endDate:
-                    self.send_telegram_log(f"🔽 Infinite scroll: Fetching posts older than {last_dt}")
-                    try:
-                        query = postFetchReference.where("date", "<", last_dt).order_by("date", direction=firestore.Query.DESCENDING).limit(postLimit)
-                        docs = list(query.stream())
-                        self.send_telegram_log(f"✅ Retrieved {len(docs)} older posts")
-                    except Exception as e:
-                        self.send_telegram_log(f"❌ Firestore endDate index missing or error: {e}")
-                        return {
-                            "status": "error",
-                            "message": str(e),
-                            "posts": []
-                        }
+                    self.send_telegram_log(f"🔽 endDate=True → Fetching older posts after {last_dt}")
+                    query = postFetchReference\
+                        .order_by("date", direction=firestore.Query.DESCENDING)\
+                        .start_after([last_dt])\
+                        .limit(postLimit)
+                    docs = list(query.stream())
+                    self.send_telegram_log(f"✅ Retrieved {len(docs)} older posts")
 
                 else:
-                    self.send_telegram_log("⚠️ Invalid flags: Neither topDate nor endDate is true")
+                    self.send_telegram_log("⚠️ Error: Neither topDate nor endDate is true")
                     return {
                         "status": "error",
                         "message": "Either topDate or endDate must be true",
@@ -337,31 +323,31 @@ class ConfessServer():
                 data = doc.to_dict()
                 raw_date = data.get("date", "")
 
-                # Inspect type
-                self.send_telegram_log(f"🔎 Post ID: {data.get('postId', 'N/A')} | Date type: {type(raw_date)} | Raw Date: {raw_date}")
-
                 if hasattr(raw_date, "isoformat"):
                     iso_date = raw_date.isoformat()
                 else:
                     iso_date = str(raw_date)
 
-                posts.append({
+                formatted_post = {
                     "aliasName": data.get("aliasName", "Anonymous"),
                     "post": data.get("post", ""),
                     "email": data.get("email", ""),
                     "postId": data.get("postId", ""),
                     "date": iso_date,
                     "formatDate": self.formator.dateFormatMaker(raw_date)
-                })
+                }
 
-            self.send_telegram_log(f"📤 Sending {len(posts)} posts back to client.")
+                self.send_telegram_log(f"📄 Post: {formatted_post['postId']} | Date: {iso_date}")
+                posts.append(formatted_post)
+
+            self.send_telegram_log(f"📤 Final Post Count: {len(posts)}")
             return {
                 "status": "done" if posts else "empty",
                 "posts": posts
             }
 
         except Exception as e:
-            self.send_telegram_log(f"🔥 Unexpected error in fetchAllPost:\n{e}")
+            self.send_telegram_log(f"🔥 UNEXPECTED ERROR in fetchAllPost:\n{str(e)}")
             return {
                 "status": "error",
                 "posts": [],
