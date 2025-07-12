@@ -357,26 +357,6 @@ def start_keep_alive():
 
 #!--------------------Server Health-------------------
 
-@app.get("/health")
-def getServerHealth(request: Request):
-    if not validate.validate(request.headers.get("x-api-key")):
-        return JSONResponse(
-            status_code=401,
-            content={"message": False, "error": "Invalid API key"}
-        )
-
-    healthData = await run_in_threadpool(collect_health_data)
-
-    # Return detailed JSON + headers
-    return JSONResponse(
-        status_code=200,
-        content=healthData,
-        headers={
-            "X-Server-ID": serverId,
-            "X-Response-Time": str(round(time.time(), 2))
-        }
-    )
-
 def collect_health_data():
     cpu = psutil.cpu_percent(interval=0.1)
     memory = psutil.virtual_memory().percent
@@ -401,3 +381,22 @@ def collect_health_data():
         "processMemoryMB": process_memory,
         "active": True
     }
+
+@app.get("/health")
+async def getServerHealth(request: Request):
+    if not validate.validate(request.headers.get("x-api-key")):
+        return JSONResponse(
+            status_code=401,
+            content={"message": False, "error": "Invalid API key"}
+        )
+
+    healthData = await run_in_threadpool(collect_health_data)
+
+    return JSONResponse(
+        status_code=200,
+        content=healthData,
+        headers={
+            "X-Server-ID": serverId,
+            "X-Response-Time": str(round(time.time(), 2))
+        }
+    )
