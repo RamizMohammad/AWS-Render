@@ -277,46 +277,72 @@ class ConfessServer():
             postFetchReference = self.db.collection("Confession-Posts")
             posts = []
 
-            if not date:
-                # Initial load: fetch latest posts
+            if date == "" or date.lower() == "empty":
+                # Initial load: latest posts
                 query = postFetchReference.order_by("date", direction=firestore.Query.DESCENDING).limit(postLimit)
                 docs = query.stream()
 
             else:
-                last_dt = datetime.datetime.fromisoformat(date)
-
-                if topDate:
-                    # Swipe-to-refresh → newer posts
-                    query = postFetchReference\
-                        .where("date", ">", last_dt)\
-                        .order_by("date", direction=firestore.Query.ASCENDING)\
-                        .limit(postLimit)
-                    docs = list(query.stream())[::-1]  # Reverse to maintain descending order
-
-                elif endDate:
-                    # Scroll to bottom → older posts
-                    query = postFetchReference\
-                        .where("date", "<", last_dt)\
-                        .order_by("date", direction=firestore.Query.DESCENDING)\
-                        .limit(postLimit)
-                    docs = query.stream()
-
-                else:
+                try:
+                    last_dt = datetime.datetime.fromisoformat(date)
+                except Exception as e:
+                    self.send_telegram_log(f"Invalid date format passed: {date}")
                     return {
                         "status": "error",
-                        "message": "Invalid flags: either topDate or endDate must be true",
+                        "posts": [],
+                        "message": "Invalid date format"
+                    }
+
+                try:
+                    if topDate:
+                        # Swipe-to-refresh → fetch newer posts
+                        query = postFetchReference\
+                            .where("date", ">", last_dt)\
+                            .order_by("date", direction=firestore.Query.ASCENDING)\
+                            .limit(postLimit)
+                        docs = list(query.stream())[::-1]  # Reverse for newest-first order
+
+                    elif endDate:
+                        # Infinite scroll → fetch older posts
+                        query = postFetchReference\
+                            .where("date", "<", last_dt)\
+                            .order_by("date", direction=firestore.Query.DESCENDING)\
+                            .limit(postLimit)
+                        docs = query.stream()
+
+                    else:
+                        return {
+                            "status": "error",
+                            "message": "Either topDate or endDate must be true",
+                            "posts": []
+                        }
+
+                except Exception as e:
+                    # 🔥 Firestore may require an index: return link if available
+                    self.send_telegram_log(f"Firestore query failed. Possibly missing index.\n{e}")
+                    return {
+                        "status": "error",
+                        "message": f"Firestore query failed. Possibly missing index.\n{e}",
                         "posts": []
                     }
 
             for doc in docs:
                 data = doc.to_dict()
+                raw_date = data.get("date", "")
+
+                # Convert Firestore Timestamp to ISO
+                if hasattr(raw_date, "isoformat"):
+                    iso_date = raw_date.isoformat()
+                else:
+                    iso_date = str(raw_date)
+
                 posts.append({
                     "aliasName": data.get("aliasName", "Anonymous"),
                     "post": data.get("post", ""),
                     "email": data.get("email", ""),
                     "postId": data.get("postId", ""),
-                    "date": data.get("date",""),
-                    "formatDate": self.formator.dateFormatMaker(data.get("date", ""))
+                    "date": iso_date,
+                    "formatDate": self.formator.dateFormatMaker(raw_date)
                 })
 
             return {
