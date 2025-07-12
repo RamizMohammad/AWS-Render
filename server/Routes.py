@@ -351,18 +351,44 @@ def start_keep_alive():
 
 #!--------------------Server Health-------------------
 
-@app.get('/health')
-def getServerHealth():
-    serverId = socket.gethostname()
-    cpu = psutil.cpu_percent(interval=0.1)
-    mem = psutil.virtual_memory().percent
+@app.get("/health")
+def getServerHealth(request: Request):
+    if not validate.validate(request.headers.get("x-api-key")):
+        return JSONResponse(
+            status_code=401,
+            content={"message": False, "error": "Invalid API key"}
+        )
 
+    serverId = socket.gethostname()
+    startTime = time.time()
+
+    # Gather health stats
+    cpu = psutil.cpu_percent(interval=0.1)
+    memory = psutil.virtual_memory().percent
+    disk = psutil.disk_usage('/').percent
+    load_avg = os.getloadavg() if hasattr(os, 'getloadavg') else (0.0, 0.0, 0.0)
+    uptime = round(time.time() - startTime, 2)
+
+    process = psutil.Process(os.getpid())
+    active_threads = process.num_threads()
+    process_memory = round(process.memory_info().rss / (1024 ** 2), 2)  # MB
+
+    # Return detailed JSON + headers
     return JSONResponse(
         status_code=200,
         content={
             "serverId": serverId,
             "cpu": cpu,
-            "memory": mem,
+            "memory": memory,
+            "disk": disk,
+            "uptime": uptime,
+            "loadAvg": {
+                "1m": round(load_avg[0], 2),
+                "5m": round(load_avg[1], 2),
+                "15m": round(load_avg[2], 2)
+            },
+            "threads": active_threads,
+            "processMemoryMB": process_memory,
             "active": True
         },
         headers={
