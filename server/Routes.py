@@ -2,6 +2,7 @@ from fastapi import FastAPI, Request, BackgroundTasks, Query
 from fastapi.responses import JSONResponse, HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
+from fastapi.concurrency import run_in_threadpool
 from .Databaseconfig import ConfessServer
 from .Model import *
 from .Awake import keep_alive
@@ -21,6 +22,11 @@ server = ConfessServer()
 validate = ApiValidator()
 emailServer = EmailManager()
 modratorServer = ModeratorServer()
+
+#* Health datas
+serverId = socket.gethostname()
+process = psutil.Process(os.getpid())
+startTime = time.time()
 
 #* Directory setup
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -359,40 +365,39 @@ def getServerHealth(request: Request):
             content={"message": False, "error": "Invalid API key"}
         )
 
-    serverId = socket.gethostname()
-    startTime = time.time()
-
-    # Gather health stats
-    cpu = psutil.cpu_percent(interval=0.1)
-    memory = psutil.virtual_memory().percent
-    disk = psutil.disk_usage('/').percent
-    load_avg = os.getloadavg() if hasattr(os, 'getloadavg') else (0.0, 0.0, 0.0)
-    uptime = round(time.time() - startTime, 2)
-
-    process = psutil.Process(os.getpid())
-    active_threads = process.num_threads()
-    process_memory = round(process.memory_info().rss / (1024 ** 2), 2)  # MB
+    healthData = await run_in_threadpool(collect_health_data)
 
     # Return detailed JSON + headers
     return JSONResponse(
         status_code=200,
-        content={
-            "serverId": serverId,
-            "cpu": cpu,
-            "memory": memory,
-            "disk": disk,
-            "uptime": uptime,
-            "loadAvg": {
-                "1m": round(load_avg[0], 2),
-                "5m": round(load_avg[1], 2),
-                "15m": round(load_avg[2], 2)
-            },
-            "threads": active_threads,
-            "processMemoryMB": process_memory,
-            "active": True
-        },
+        content=healthData,
         headers={
             "X-Server-ID": serverId,
             "X-Response-Time": str(round(time.time(), 2))
         }
     )
+
+def collect_health_data():
+    cpu = psutil.cpu_percent(interval=0.1)
+    memory = psutil.virtual_memory().percent
+    disk = psutil.disk_usage('/').percent
+    load_avg = os.getloadavg() if hasattr(os, 'getloadavg') else (0.0, 0.0, 0.0)
+    uptime = round(time.time() - startTime, 2)
+    active_threads = process.num_threads()
+    process_memory = round(process.memory_info().rss / (1024 ** 2), 2)  # MB
+
+    return {
+        "serverId": serverId,
+        "cpu": cpu,
+        "memory": memory,
+        "disk": disk,
+        "uptime": uptime,
+        "loadAvg": {
+            "1m": round(load_avg[0], 2),
+            "5m": round(load_avg[1], 2),
+            "15m": round(load_avg[2], 2)
+        },
+        "threads": active_threads,
+        "processMemoryMB": process_memory,
+        "active": True
+    }
