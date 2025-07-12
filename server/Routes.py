@@ -12,6 +12,9 @@ from pathlib import Path
 from uuid import uuid4
 import datetime
 import os
+import time
+import psutil
+import socket
 
 app = FastAPI()
 server = ConfessServer()
@@ -345,3 +348,25 @@ async def serverInvoker():
 def start_keep_alive():
     import threading
     threading.Thread(target=keep_alive, daemon=True).start()
+
+#!--------------------Server Health-------------------
+
+@app.get('/health')
+def getServerHealth():
+    serverId = socket.gethostname()
+    cpu = psutil.cpu_percent(interval=0.1)
+    mem = psutil.virtual_memory().percent
+
+    return JSONResponse(
+        status_code=200,
+        content={
+            "serverId": serverId,
+            "cpu": cpu,
+            "memory": mem,
+            "active": True
+        },
+        headers={
+            "X-Server-ID": serverId,
+            "X-Response-Time": str(round(time.time(), 2))
+        }
+    )
