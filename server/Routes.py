@@ -350,10 +350,10 @@ async def serverInvoker():
 
 #! ----------- BACKGROUND TASK (keep_alive thread) -----------
 
-@app.on_event("startup")
+'''@app.on_event("startup")
 def start_keep_alive():
     import threading
-    threading.Thread(target=keep_alive, daemon=True).start()
+    threading.Thread(target=keep_alive, daemon=True).start()'''
 
 #!--------------------Server Health-------------------
 
@@ -375,7 +375,6 @@ async def cors_health_preflight(
             }
         )
 
-# ✅ Health data collector
 def collect_health_data():
     cpu = psutil.cpu_percent(interval=0.1)
     memory = psutil.virtual_memory().percent
@@ -401,7 +400,6 @@ def collect_health_data():
         "active": True
     }
 
-# ✅ Final route for /health with method override
 @app.api_route("/health", methods=["GET", "OPTIONS"])
 async def get_health_route(
     request: Request,
