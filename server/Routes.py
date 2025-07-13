@@ -350,10 +350,10 @@ async def serverInvoker():
 
 #! ----------- BACKGROUND TASK (keep_alive thread) -----------
 
-'''@app.on_event("startup")
+@app.on_event("startup")
 def start_keep_alive():
     import threading
-    threading.Thread(target=keep_alive, daemon=True).start()'''
+    threading.Thread(target=keep_alive, daemon=True).start()
 
 #!--------------------Server Health-------------------
 
