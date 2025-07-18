@@ -270,7 +270,7 @@ def fetchAllPosts(data: fetchAllPosts, request: Request):
 #!----------------fetch my post---------------------
 
 @app.post('/fetch-myPosts')
-def fetchMyPosts(date: fetchMyPosts, request: Request):
+def fetchMyPosts(data: fetchMyPosts, request: Request):
     if not validate.validate(request.headers.get("x-api-key")):
         return{
             "status": "error",
