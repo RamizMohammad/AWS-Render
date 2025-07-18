@@ -338,6 +338,78 @@ class ConfessServer():
                 "message": str(e)
             }
 
+    #!----------------------------------------------
+    #! Fetch my posts
+    #!----------------------------------------------
+
+    def fetchMyPosts(self, lastDate: str, topDate: bool, endDate: bool, email: str, postLimit: int = 10):
+        try:
+            postFetchReference = self.db.collection("Confession-Posts")
+            posts = []
+
+            if email:
+                postFetchReference = postFetchReference.where("email", "==", email)
+
+            if not date or date.lower() == "empty":
+                query = postFetchReference.order_by("date", direction=firestore.Query.DESCENDING).limit(postLimit)
+                docs = list(query.stream())
+
+            else:
+                try:
+                    last_dt = datetime.datetime.fromisoformat(date)
+                except Exception:
+                    return {"status": "error", "posts": [], "message": "Invalid date format"}
+
+                if endDate:
+                    # Fetch newer posts (ASCENDING)
+                    query = postFetchReference\
+                        .order_by("date", direction=firestore.Query.ASCENDING)\
+                        .start_after([last_dt])\
+                        .limit(postLimit)
+                    docs = list(query.stream())[::-1]  # Reverse to maintain descending UI order
+
+                elif topDate:
+                    # Fetch older posts (DESCENDING)
+                    query = postFetchReference\
+                        .order_by("date", direction=firestore.Query.DESCENDING)\
+                        .start_after([last_dt])\
+                        .limit(postLimit)
+                    docs = list(query.stream())
+
+                else:
+                    return {
+                        "status": "error",
+                        "message": "Either topDate or endDate must be true",
+                        "posts": []
+                    }
+
+            for doc in docs:
+                data = doc.to_dict()
+                raw_date = data.get("date", "")
+                iso_date = raw_date.isoformat() if hasattr(raw_date, "isoformat") else str(raw_date)
+
+                formatted_post = {
+                    "aliasName": data.get("aliasName", "Anonymous"),
+                    "post": data.get("post", ""),
+                    "email": data.get("email", ""),
+                    "postId": data.get("postId", ""),
+                    "date": iso_date,
+                    "formatDate": self.formator.dateFormatMaker(raw_date)
+                }
+
+                posts.append(formatted_post)
+
+            return {
+                "status": "done" if posts else "empty",
+                "posts": posts
+            }
+
+        except Exception as e:
+            return {
+                "status": "error",
+                "posts": [],
+                "message": str(e)
+            }
 
     #! ---------------------------------------------
     #! Chech for password protection

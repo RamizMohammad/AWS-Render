@@ -267,6 +267,17 @@ def fetchAllPosts(data: fetchAllPosts, request: Request):
         }
     return server.fetchAllPost(date=data.date, topDate=data.topDate, endDate=data.endDate)
 
+#!----------------fetch my post---------------------
+
+@app.post('/fetch-myPosts')
+def fetchMyPosts(date: fetchMyPosts, request: Request):
+    if not validate.validate(request.headers.get("x-api-key")):
+        return{
+            "status": "error",
+            "posts": []
+        }
+    return server.fetchMyPosts(lastDate=data.date, topDate=date.topDate, endDate=data.endDate, email=data.email)
+
 #! ------------Profile Details----------------------
 
 @app.post('/get-profile')
