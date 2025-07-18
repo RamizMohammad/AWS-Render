@@ -276,7 +276,7 @@ def fetchMyPosts(data: fetchMyPosts, request: Request):
             "status": "error",
             "posts": []
         }
-    return server.fetchMyPosts(lastDate=data.date, topDate=data.topDate, endDate=data.endDate, email=data.email)
+    return server.fetchMyPosts(date=data.date, topDate=data.topDate, endDate=data.endDate, email=data.email)
 
 #! ------------Profile Details----------------------
 
