@@ -8,18 +8,29 @@ class formatMaker:
             now = datetime.datetime.utcnow()
             delta = now - date
 
-            if delta.days == 0:
+            seconds = delta.total_seconds()
+            minutes = seconds // 60
+            hours = minutes // 60
+            days = delta.days
+
+            if seconds < 60:
+                return "Just now"
+            elif minutes < 60:
+                return f"{int(minutes)} min ago"
+            elif hours < 24:
+                return f"{int(hours)} hr ago"
+            elif days == 0:
                 return "Today"
-            elif delta.days == 1:
+            elif days == 1:
                 return "Yesterday"
-            elif delta.days < 7:
+            elif days < 7:
                 return date.strftime("%A")
-            elif delta.days < 30:
-                return f"{delta.days // 7}w"
-            elif delta.days < 365:
-                return f"{delta.days // 30}m"
+            elif days < 30:
+                return f"{days // 7}w"
+            elif days < 365:
+                return f"{days // 30}m"
             else:
-                return f"{delta.days // 365}y"
+                return f"{days // 365}y"
         except:
             return "Unknown"
 
