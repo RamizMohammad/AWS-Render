@@ -280,49 +280,56 @@ class ConfessServer():
             # Build Firestore query
             if not date or date.lower() == "empty":
                 # Fetch latest posts
-                query = postFetchReference.order_by("date", direction=firestore.Query.DESCENDING).limit(postLimit)
+                query = postFetchReference.order_by(
+                    "date", direction=firestore.Query.DESCENDING
+                ).limit(postLimit)
             else:
                 try:
+                    # Convert given date to datetime
                     last_dt = datetime.datetime.fromisoformat(date)
                 except Exception:
                     return {"status": "error", "posts": [], "message": "Invalid date format"}
 
                 # Fetch older posts than the given date
                 query = (
-                    postFetchReference
-                    .order_by("date", direction=firestore.Query.DESCENDING)
+                    postFetchReference.order_by("date", direction=firestore.Query.DESCENDING)
                     .start_after([last_dt])
                     .limit(postLimit)
                 )
 
+            # Execute query
             docs = list(query.stream())
 
             # Build the posts list
             for doc in docs:
                 data = doc.to_dict()
-                post_date = data.get("date")  # Firestore returns datetime
+                post_date = data.get("date")  # Firestore returns datetime or Timestamp
+
+                # Convert Firestore Timestamp to datetime (if needed)
+                if hasattr(post_date, "to_pydatetime"):
+                    post_date = post_date.to_pydatetime()
+
+                # Format date
+                formatted_date = (
+                    self.formator.dateFormatMaker(post_date.isoformat())
+                    if isinstance(post_date, datetime.datetime)
+                    else "Unknown"
+                )
 
                 formatted_post = {
                     "aliasName": data.get("aliasName", "Anonymous"),
                     "post": data.get("post", ""),
                     "email": data.get("email", ""),
                     "postId": data.get("postId", ""),
-                    "date": post_date,  # Keep Firestore datetime
-                    "formatDate": self.formator.dateFormatMaker(post_date) if post_date else "Unknown"
+                    "date": post_date.isoformat() if isinstance(post_date, datetime.datetime) else str(post_date),
+                    "formatDate": formatted_date,
                 }
                 posts.append(formatted_post)
 
-            return {
-                "status": "done" if posts else "empty",
-                "posts": posts
-            }
+            return {"status": "done" if posts else "empty", "posts": posts}
 
         except Exception as e:
-            return {
-                "status": "error",
-                "posts": [],
-                "message": str(e)
-            }
+            return {"status": "error", "posts": [], "message": str(e)}
 
 
     #!----------------------------------------------
