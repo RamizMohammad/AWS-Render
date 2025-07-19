@@ -231,7 +231,7 @@ async def addPost(data: postsDataModel, request: Request):
                 "postId": str(uuid4()),
                 "email": data.email,
                 "aliasName": server.aliasNameFinder(data.email),
-                "date": datetime.datetime.utcnow().isoformat(),
+                "date": data.date,
                 "post": data.post
             }
             if server.addPost(postData):
