@@ -229,7 +229,7 @@ async def addPost(data: postsDataModel, request: Request):
     if isStatus and Label is not None:
         if Label == "safe":
             try:
-                client_date = datetime.fromisoformat(data.date) if hasattr(data, "date") else datetime.utcnow()
+                client_date = datetime.datetime.fromisoformat(data.date) if hasattr(data, "date") else datetime.utcnow()
                 firestore_date = firestore.Timestamp.from_datetime(client_date)
 
                 postData = {
