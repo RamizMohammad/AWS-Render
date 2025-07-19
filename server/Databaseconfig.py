@@ -272,43 +272,26 @@ class ConfessServer():
     #! Post Fetch
     #!--------------------------------------------
 
-    def fetchAllPost(self, date: str, topDate: bool, endDate: bool, postLimit: int = 10):
+    def fetchAllPost(self, date: str, postLimit: int = 10):
         try:
             postFetchReference = self.db.collection("Confession-Posts")
             posts = []
 
             if not date or date.lower() == "empty":
+                # First fetch (latest posts)
                 query = postFetchReference.order_by("date", direction=firestore.Query.DESCENDING).limit(postLimit)
-                docs = list(query.stream())
-
             else:
                 try:
                     last_dt = datetime.datetime.fromisoformat(date)
                 except Exception:
                     return {"status": "error", "posts": [], "message": "Invalid date format"}
 
-                if endDate:
-                    # Fetch newer posts (ASCENDING)
-                    query = postFetchReference\
-                        .order_by("date", direction=firestore.Query.ASCENDING)\
-                        .start_after([last_dt])\
-                        .limit(postLimit)
-                    docs = list(query.stream())[::-1]  # Reverse to maintain descending UI order
+                # Fetch older posts after the given date
+                query = postFetchReference.order_by("date", direction=firestore.Query.DESCENDING)\
+                                        .start_after([last_dt])\
+                                        .limit(postLimit)
 
-                elif topDate:
-                    # Fetch older posts (DESCENDING)
-                    query = postFetchReference\
-                        .order_by("date", direction=firestore.Query.DESCENDING)\
-                        .start_after([last_dt])\
-                        .limit(postLimit)
-                    docs = list(query.stream())
-
-                else:
-                    return {
-                        "status": "error",
-                        "message": "Either topDate or endDate must be true",
-                        "posts": []
-                    }
+            docs = list(query.stream())
 
             for doc in docs:
                 data = doc.to_dict()
@@ -337,6 +320,7 @@ class ConfessServer():
                 "posts": [],
                 "message": str(e)
             }
+
 
     #!----------------------------------------------
     #! Fetch my posts
