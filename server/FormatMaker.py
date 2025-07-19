@@ -4,8 +4,13 @@ class formatMaker:
     @staticmethod
     def dateFormatMaker(iso_string: str) -> str:
         try:
+            # Handle trailing Z (UTC indicator)
+            if iso_string.endswith("Z"):
+                iso_string = iso_string.replace("Z", "+00:00")
+
+            # Convert to datetime object
             date = datetime.datetime.fromisoformat(iso_string)
-            now = datetime.datetime.utcnow()
+            now = datetime.datetime.utcnow().replace(tzinfo=datetime.timezone.utc)
             delta = now - date
 
             seconds = delta.total_seconds()
@@ -31,7 +36,7 @@ class formatMaker:
                 return f"{days // 30}m"
             else:
                 return f"{days // 365}y"
-        except:
+        except Exception:
             return "Unknown"
 
     @staticmethod
