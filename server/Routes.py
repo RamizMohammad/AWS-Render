@@ -3,6 +3,7 @@ from fastapi.responses import JSONResponse, HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
 from fastapi.concurrency import run_in_threadpool
+from google.cloud import firestore
 from .Databaseconfig import ConfessServer
 from .Model import *
 from .Awake import keep_alive
@@ -231,7 +232,7 @@ async def addPost(data: postsDataModel, request: Request):
                 "postId": str(uuid4()),
                 "email": data.email,
                 "aliasName": server.aliasNameFinder(data.email),
-                "date": data.date,
+                "date": firestore.SERVER_TIMESTAMP,
                 "post": data.post
             }
             if server.addPost(postData):

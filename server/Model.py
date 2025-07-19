@@ -67,7 +67,6 @@ class addPassword(BaseModel):
 class postsDataModel(BaseModel):
     email: str
     post: str
-    date: str
 
 class postStatusModel(BaseModel):
     postId: str
