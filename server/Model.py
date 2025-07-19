@@ -23,8 +23,6 @@ class addUserData(BaseModel):
 
 class fetchAllPosts(BaseModel):
     date: str
-    topDate: bool
-    endDate: bool
 
 class fetchMyPosts(BaseModel):
     date: str
