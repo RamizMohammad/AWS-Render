@@ -2,14 +2,22 @@ import datetime
 
 class formatMaker:
     @staticmethod
-    def dateFormatMaker(iso_string: str) -> str:
+    def dateFormatMaker(date_input) -> str:
         try:
-            # Handle trailing Z (UTC indicator)
-            if iso_string.endswith("Z"):
-                iso_string = iso_string.replace("Z", "+00:00")
+            # If already a datetime object, use it directly
+            if isinstance(date_input, datetime.datetime):
+                date = date_input
+            else:
+                iso_string = str(date_input)
+                # Handle trailing Z (UTC indicator)
+                if iso_string.endswith("Z"):
+                    iso_string = iso_string.replace("Z", "+00:00")
+                # Convert to datetime object
+                date = datetime.datetime.fromisoformat(iso_string)
 
-            # Convert to datetime object
-            date = datetime.datetime.fromisoformat(iso_string)
+            # Ensure timezone-aware UTC comparison
+            if date.tzinfo is None:
+                date = date.replace(tzinfo=datetime.timezone.utc)
             now = datetime.datetime.utcnow().replace(tzinfo=datetime.timezone.utc)
             delta = now - date
 
