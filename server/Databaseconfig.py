@@ -277,8 +277,9 @@ class ConfessServer():
             postFetchReference = self.db.collection("Confession-Posts")
             posts = []
 
-            # Prepare query
+            # Build Firestore query
             if not date or date.lower() == "empty":
+                # Fetch latest posts
                 query = postFetchReference.order_by("date", direction=firestore.Query.DESCENDING).limit(postLimit)
             else:
                 try:
@@ -286,6 +287,7 @@ class ConfessServer():
                 except Exception:
                     return {"status": "error", "posts": [], "message": "Invalid date format"}
 
+                # Fetch older posts than the given date
                 query = (
                     postFetchReference
                     .order_by("date", direction=firestore.Query.DESCENDING)
@@ -295,31 +297,19 @@ class ConfessServer():
 
             docs = list(query.stream())
 
+            # Build the posts list
             for doc in docs:
                 data = doc.to_dict()
-                raw_date = data.get("date", "")
-
-                # Ensure datetime for formatDate
-                if isinstance(raw_date, datetime.datetime):
-                    dt_date = raw_date
-                elif isinstance(raw_date, str):
-                    try:
-                        dt_date = datetime.datetime.fromisoformat(raw_date)
-                    except Exception:
-                        dt_date = datetime.datetime.utcnow()
-                else:
-                    # Fallback if Firestore returns unexpected type
-                    dt_date = datetime.datetime.utcnow()
+                post_date = data.get("date")  # Firestore returns datetime
 
                 formatted_post = {
-                    "aliasName": data.get("aliasName") or "Anonymous",
+                    "aliasName": data.get("aliasName", "Anonymous"),
                     "post": data.get("post", ""),
                     "email": data.get("email", ""),
                     "postId": data.get("postId", ""),
-                    "date": raw_date,  # Return the Firestore datetime (or raw value)
-                    "formatDate": self.formator.dateFormatMaker(dt_date)  # Human readable format
+                    "date": post_date,  # Keep Firestore datetime
+                    "formatDate": self.formator.dateFormatMaker(post_date) if post_date else "Unknown"
                 }
-
                 posts.append(formatted_post)
 
             return {
@@ -333,6 +323,7 @@ class ConfessServer():
                 "posts": [],
                 "message": str(e)
             }
+
 
     #!----------------------------------------------
     #! Fetch my posts

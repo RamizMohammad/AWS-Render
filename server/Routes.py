@@ -3,7 +3,6 @@ from fastapi.responses import JSONResponse, HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
 from fastapi.concurrency import run_in_threadpool
-from google.cloud import firestore
 from .Databaseconfig import ConfessServer
 from .Model import *
 from .Awake import keep_alive
@@ -226,48 +225,36 @@ async def addPost(data: postsDataModel, request: Request):
         }
 
     isStatus, Label = modratorServer.checkModration(data.post)
-    if isStatus and Label is not None:
+    if isStatus is True and Label is not None:
         if Label == "safe":
-            try:
-                client_date = datetime.datetime.fromisoformat(data.date) if hasattr(data, "date") else datetime.utcnow()
-                firestore_date = firestore.Timestamp.from_datetime(client_date)
-
-                postData = {
-                    "postId": str(uuid4()),
-                    "email": data.email,
-                    "aliasName": server.aliasNameFinder(data.email),
-                    "date": firestore_date,  # Save Firestore timestamp
-                    "post": data.post
+            postData = {
+                "postId": str(uuid4()),
+                "email": data.email,
+                "aliasName": server.aliasNameFinder(data.email),
+                "date": data.date,
+                "post": data.post
+            }
+            if server.addPost(postData):
+                return{
+                    "message": True,
+                    "label": Label
                 }
-
-                if server.addPost(postData):
-                    return {
-                        "message": True,
-                        "label": Label,
-                        "date": firestore_date.to_pydatetime().isoformat(),  # Return ISO date for pagination
-                        "formatDate": server.formator.dateFormatMaker(client_date)  # Human readable format
-                    }
-                else:
-                    return {
-                        "message": False,
-                        "label": Label
-                    }
-
-            except Exception as e:
-                return {
+            else:
+                return{
                     "message": False,
-                    "label": Label,
-                    "error": str(e)
+                    "label": Label
                 }
         else:
-            return {
+            readable_label = Label.replace("_", " ")
+            return{
                 "message": False,
-                "label": Label.replace("_", " ")
+                "label": readable_label
             }
-    return {
-        "message": False,
-        "label": None
-    }
+    if isStatus is not True or Label is None:
+        return{
+            "message": False,
+            "label": None
+        }
 
 #!---------Post Fetch-----------------------------
 
@@ -283,13 +270,13 @@ def fetchAllPosts(data: fetchAllPosts, request: Request):
 #!----------------fetch my post---------------------
 
 @app.post('/fetch-myPosts')
-def fetchMyPosts(data: fetchMyPosts, request: Request):
+def fetchMyPosts(date: fetchMyPosts, request: Request):
     if not validate.validate(request.headers.get("x-api-key")):
         return{
             "status": "error",
             "posts": []
         }
-    return server.fetchMyPosts(date=data.date, topDate=data.topDate, endDate=data.endDate, email=data.email)
+    return server.fetchMyPosts(date=data.date)
 
 #! ------------Profile Details----------------------
 
