@@ -285,7 +285,6 @@ class ConfessServer():
                 ).limit(postLimit)
             else:
                 try:
-                    # Convert given date to datetime
                     last_dt = datetime.datetime.fromisoformat(date)
                 except Exception:
                     return {"status": "error", "posts": [], "message": "Invalid date format"}
@@ -303,26 +302,15 @@ class ConfessServer():
             # Build the posts list
             for doc in docs:
                 data = doc.to_dict()
-                post_date = data.get("date")  # Firestore returns datetime or Timestamp
-
-                # Convert Firestore Timestamp to datetime (if needed)
-                if hasattr(post_date, "to_pydatetime"):
-                    post_date = post_date.to_pydatetime()
-
-                # Format date
-                formatted_date = (
-                    self.formator.dateFormatMaker(post_date.isoformat())
-                    if isinstance(post_date, datetime.datetime)
-                    else "Unknown"
-                )
+                post_date = data.get("date")  # Take date as-is from Firestore
 
                 formatted_post = {
                     "aliasName": data.get("aliasName", "Anonymous"),
                     "post": data.get("post", ""),
                     "email": data.get("email", ""),
                     "postId": data.get("postId", ""),
-                    "date": post_date.isoformat() if isinstance(post_date, datetime.datetime) else str(post_date),
-                    "formatDate": formatted_date,
+                    "date": post_date,  # Keep original Firestore date
+                    "formatDate": self.formator.dateFormatMaker(post_date) if post_date else "Unknown",
                 }
                 posts.append(formatted_post)
 
@@ -330,7 +318,6 @@ class ConfessServer():
 
         except Exception as e:
             return {"status": "error", "posts": [], "message": str(e)}
-
 
     #!----------------------------------------------
     #! Fetch my posts
