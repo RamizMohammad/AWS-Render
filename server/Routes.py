@@ -226,36 +226,48 @@ async def addPost(data: postsDataModel, request: Request):
         }
 
     isStatus, Label = modratorServer.checkModration(data.post)
-    if isStatus is True and Label is not None:
+    if isStatus and Label is not None:
         if Label == "safe":
-            postData = {
-                "postId": str(uuid4()),
-                "email": data.email,
-                "aliasName": server.aliasNameFinder(data.email),
-                "date": firestore.SERVER_TIMESTAMP,
-                "post": data.post
-            }
-            if server.addPost(postData):
-                return{
-                    "message": True,
-                    "label": Label
+            try:
+                client_date = datetime.fromisoformat(data.date) if hasattr(data, "date") else datetime.utcnow()
+                firestore_date = firestore.Timestamp.from_datetime(client_date)
+
+                postData = {
+                    "postId": str(uuid4()),
+                    "email": data.email,
+                    "aliasName": server.aliasNameFinder(data.email),
+                    "date": firestore_date,  # Save Firestore timestamp
+                    "post": data.post
                 }
-            else:
-                return{
+
+                if server.addPost(postData):
+                    return {
+                        "message": True,
+                        "label": Label,
+                        "date": firestore_date.to_pydatetime().isoformat(),  # Return ISO date for pagination
+                        "formatDate": server.formator.dateFormatMaker(client_date)  # Human readable format
+                    }
+                else:
+                    return {
+                        "message": False,
+                        "label": Label
+                    }
+
+            except Exception as e:
+                return {
                     "message": False,
-                    "label": Label
+                    "label": Label,
+                    "error": str(e)
                 }
         else:
-            readable_label = Label.replace("_", " ")
-            return{
+            return {
                 "message": False,
-                "label": readable_label
+                "label": Label.replace("_", " ")
             }
-    if isStatus is not True or Label is None:
-        return{
-            "message": False,
-            "label": None
-        }
+    return {
+        "message": False,
+        "label": None
+    }
 
 #!---------Post Fetch-----------------------------
 
