@@ -291,7 +291,7 @@ class ConfessServer():
 
                 # Fetch older posts than the given date
                 query = (
-                    postFetchReference.order_by("date", direction=firestore.Query.DESCENDING)
+                    postFetchReference.order_by("date", direction=firestore.Query.)
                     .start_after([last_dt])
                     .limit(postLimit)
                 )
