@@ -70,11 +70,17 @@ class ConfessServer():
                 doc.reference.update({
                     "profileLink": profileLink
                 })
-                return True
-            return False
+                return{
+                    "message": True
+                }
+            return{
+                "message": False
+            }
         except Exception as e:
             self.send_telegram_log("There is a error"+str(e))
-            return False
+            return{
+                "message": False
+            }
 
     #* Algorithm to create a new user
     def createUser(self, data: dict) -> bool:
