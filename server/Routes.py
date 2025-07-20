@@ -239,10 +239,12 @@ async def addPost(data: postsDataModel, request: Request):
     isStatus, Label = modratorServer.checkModration(data.post)
     if isStatus is True and Label is not None:
         if Label == "safe":
+            aliasName, profileLink = server.aliasNameFinder(data.email)
             postData = {
                 "postId": str(uuid4()),
                 "email": data.email,
-                "aliasName": server.aliasNameFinder(data.email),
+                "aliasName": aliasName,
+                "profileLink": profileLink,
                 "date": data.date,
                 "post": data.post
             }
