@@ -190,13 +190,14 @@ class ConfessServer():
             data = self.db.collection("Confession-UserData").where("email", "==", email).limit(1).stream()
             for doc in data:
                 details = doc.to_dict()
+                profileLink = details.get("profileLink")
                 aliasName = details.get("aliasName")
                 about = details.get("about")
-                return aliasName,about
-            return None, None
+                return profileLink,aliasName,about
+            return None, None, None
         except Exception as e:
             self.send_telegram_log(f"Found error in fetching details\n{e}")
-            return None, None
+            return None, None, None
 
     #* Update user about data
     def updateAboutData(self, about: str, email: str) -> bool:

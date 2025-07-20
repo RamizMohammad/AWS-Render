@@ -299,29 +299,33 @@ def getProfileDetails(data: checkUserEmail, request: Request):
             "message" : False,
             "email": None,
             "aliasName": None,
-            "about": None
+            "about": None,
+            "profileLink": None
         }
     if not server.checkUser(data.email):
         return{
             "message" : False,
             "email": None,
             "aliasName": None,
-            "about": None
+            "about": None,
+            "profileLink": None
         }
-    aliasName, about = server.getProfileDetails(data.email)
-    if aliasName is not None and about is not None:
+    profileLink, aliasName, about = server.getProfileDetails(data.email)
+    if aliasName is not None and about is not None and profileLink is not None:
         return{
             "message": True,
             "email": data.email,
             "aliasName": aliasName,
-            "about": about
+            "about": about,
+            "profileLink": profileLink
         }
     else:
         return{
             "message": False,
             "email": None,
             "aliasName": None,
-            "about": None
+            "about": None,
+            "profileLink": None
         }
 
 @app.post('/update-about')
