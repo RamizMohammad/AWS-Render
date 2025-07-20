@@ -1,5 +1,6 @@
 from pydantic import BaseModel, model_validator
 from typing import Optional
+from datetime import datetime
 from .Databaseconfig import ConfessServer
 
 server = ConfessServer()
@@ -67,7 +68,7 @@ class addPassword(BaseModel):
 class postsDataModel(BaseModel):
     email: str
     post: str
-    date: str
+    date: datetime
 
 class postStatusModel(BaseModel):
     postId: str
