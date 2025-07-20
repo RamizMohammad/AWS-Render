@@ -273,47 +273,36 @@ class ConfessServer():
     #!--------------------------------------------
 
     def fetchAllPost(self, date: str = "", isNewer: bool = False, postLimit: int = 10):
-        debug_logs = []
         try:
-            debug_logs.append(f"[fetchAllPost] Called with date={date}, isNewer={isNewer}, postLimit={postLimit}")
             postFetchReference = self.db.collection("Confession-Posts")
             posts = []
 
             if not date or date.lower() == "empty":
-                debug_logs.append("[fetchAllPost] First load. Fetching latest posts...")
                 query = postFetchReference.order_by("date", direction=firestore.Query.DESCENDING).limit(postLimit)
             else:
                 try:
                     last_dt = datetime.datetime.fromisoformat(date)
-                    debug_logs.append(f"[fetchAllPost] Parsed date: {last_dt}")
-                except Exception as e:
-                    debug_msg = f"[fetchAllPost] Invalid date format: {e}"
-                    self.send_telegram_log("\n".join(debug_logs + [debug_msg]))
-                    return {"status": "error", "posts": [], "message": debug_msg}
+                except Exception:
+                    return {"status": "error", "posts": [], "message": "Invalid date format"}
 
                 if isNewer:
-                    debug_logs.append("[fetchAllPost] Fetching newer posts...")
                     query = postFetchReference \
                         .where("date", ">", last_dt) \
                         .order_by("date", direction=firestore.Query.ASCENDING) \
                         .limit(postLimit)
                 else:
-                    debug_logs.append("[fetchAllPost] Fetching older posts...")
                     query = postFetchReference \
                         .where("date", "<", last_dt) \
                         .order_by("date", direction=firestore.Query.DESCENDING) \
                         .limit(postLimit)
 
             docs = list(query.stream())
-            debug_logs.append(f"[fetchAllPost] Fetched {len(docs)} documents")
-
             if isNewer:
                 docs.reverse()
 
             for doc in docs:
                 data = doc.to_dict()
                 post_date = data.get("date")
-                debug_logs.append(f"[fetchAllPost] Post ID: {data.get('postId')} | Date: {post_date}")
                 formatted_post = {
                     "aliasName": data.get("aliasName", "Anonymous"),
                     "post": data.get("post", ""),
@@ -324,14 +313,9 @@ class ConfessServer():
                 }
                 posts.append(formatted_post)
 
-            status = "done" if posts else "empty"
-            debug_logs.append(f"[fetchAllPost] Final status: {status}")
-            self.send_telegram_log("\n".join(debug_logs))
-            return {"status": status, "posts": posts}
+            return {"status": "done" if posts else "empty", "posts": posts}
 
         except Exception as e:
-            debug_msg = f"[fetchAllPost] Error: {e}"
-            self.send_telegram_log("\n".join(debug_logs + [debug_msg]))
             return {"status": "error", "posts": [], "message": str(e)}
 
 
@@ -339,74 +323,59 @@ class ConfessServer():
     #! Fetch my posts
     #!----------------------------------------------
 
-    def fetchMyPosts(self, date: str, topDate: bool, endDate: bool, email: str, postLimit: int = 10):
+    def fetchMyPosts(self, date: str = "", isNewer: bool = False, email: str = "", postLimit: int = 10):
         try:
             postFetchReference = self.db.collection("Confession-Posts")
             posts = []
 
+            # Filter by email if provided
             if email:
                 postFetchReference = postFetchReference.where("email", "==", email)
 
             if not date or date.lower() == "empty":
+                # Fetch latest posts
                 query = postFetchReference.order_by("date", direction=firestore.Query.DESCENDING).limit(postLimit)
-                docs = list(query.stream())
-
             else:
                 try:
                     last_dt = datetime.datetime.fromisoformat(date)
                 except Exception:
                     return {"status": "error", "posts": [], "message": "Invalid date format"}
 
-                if endDate:
-                    # Fetch newer posts (ASCENDING)
-                    query = postFetchReference\
-                        .order_by("date", direction=firestore.Query.ASCENDING)\
-                        .start_after([last_dt])\
+                if isNewer:
+                    # Fetch newer posts
+                    query = postFetchReference \
+                        .where("date", ">", last_dt) \
+                        .order_by("date", direction=firestore.Query.ASCENDING) \
                         .limit(postLimit)
-                    docs = list(query.stream())[::-1]  # Reverse to maintain descending UI order
-
-                elif topDate:
-                    # Fetch older posts (DESCENDING)
-                    query = postFetchReference\
-                        .order_by("date", direction=firestore.Query.DESCENDING)\
-                        .start_after([last_dt])\
-                        .limit(postLimit)
-                    docs = list(query.stream())
-
                 else:
-                    return {
-                        "status": "error",
-                        "message": "Either topDate or endDate must be true",
-                        "posts": []
-                    }
+                    # Fetch older posts
+                    query = postFetchReference \
+                        .where("date", "<", last_dt) \
+                        .order_by("date", direction=firestore.Query.DESCENDING) \
+                        .limit(postLimit)
+
+            docs = list(query.stream())
+            if isNewer:
+                docs.reverse()  # Keep descending order in UI
 
             for doc in docs:
                 data = doc.to_dict()
-                raw_date = data.get("date", "")
-                iso_date = raw_date.isoformat() if hasattr(raw_date, "isoformat") else str(raw_date)
-
+                post_date = data.get("date")
                 formatted_post = {
                     "aliasName": data.get("aliasName", "Anonymous"),
                     "post": data.get("post", ""),
                     "email": data.get("email", ""),
                     "postId": data.get("postId", ""),
-                    "date": iso_date,
-                    "formatDate": self.formator.dateFormatMaker(raw_date)
+                    "date": post_date,
+                    "formatDate": self.formator.dateFormatMaker(post_date) if post_date else "Unknown",
                 }
-
                 posts.append(formatted_post)
 
-            return {
-                "status": "done" if posts else "empty",
-                "posts": posts
-            }
+            return {"status": "done" if posts else "empty", "posts": posts}
 
         except Exception as e:
-            return {
-                "status": "error",
-                "posts": [],
-                "message": str(e)
-            }
+            return {"status": "error", "posts": [], "message": str(e)}
+
 
     #! ---------------------------------------------
     #! Chech for password protection
