@@ -274,48 +274,35 @@ class ConfessServer():
 
     def fetchAllPost(self, date: str, postLimit: int = 10):
         try:
-            postFetchReference = self.db.collection("Confession-Posts")
+            postFetchReference = self.db.collection("Confession-Posts").order_by("date", direction=firestore.Query.DESCENDING)
             posts = []
 
-            # Build Firestore query
-            if not date or date.lower() == "empty":
-                # Fetch latest posts
-                query = postFetchReference.order_by(
-                    "date", direction=firestore.Query.DESCENDING
-                ).limit(postLimit)
-            else:
+            # If date is provided, use it as pagination cursor
+            if date and date.lower() != "empty":
                 try:
                     last_dt = datetime.datetime.fromisoformat(date)
                 except Exception:
                     return {"status": "error", "posts": [], "message": "Invalid date format"}
+                postFetchReference = postFetchReference.start_after({"date": last_dt})
 
-                # Fetch older posts than the given date
-                query = (
-                    postFetchReference.order_by("date", direction=firestore.Query.ASCENDING)
-                    .start_after([last_dt])
-                    .limit(postLimit)
-                )
-
-            # Execute query
+            query = postFetchReference.limit(postLimit)
             docs = list(query.stream())
 
-            # Build the posts list
             for doc in docs:
                 data = doc.to_dict()
-                post_date = data.get("date")  # Take date as-is from Firestore
+                post_date = data.get("date")
 
                 formatted_post = {
                     "aliasName": data.get("aliasName", "Anonymous"),
                     "post": data.get("post", ""),
                     "email": data.get("email", ""),
                     "postId": data.get("postId", ""),
-                    "date": post_date,  # Keep original Firestore date
+                    "date": post_date,
                     "formatDate": self.formator.dateFormatMaker(post_date) if post_date else "Unknown",
                 }
                 posts.append(formatted_post)
 
             return {"status": "done" if posts else "empty", "posts": posts}
-
         except Exception as e:
             return {"status": "error", "posts": [], "message": str(e)}
 
