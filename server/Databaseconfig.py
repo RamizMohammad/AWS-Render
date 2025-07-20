@@ -397,6 +397,7 @@ class ConfessServer():
                     "post": data.get("post", ""),
                     "email": data.get("email", ""),
                     "postId": data.get("postId", ""),
+                    "profileLink": data.get("profileLink", ""),
                     "date": post_date,
                     "formatDate": self.formator.dateFormatMaker(post_date) if post_date else "Unknown",
                 }
