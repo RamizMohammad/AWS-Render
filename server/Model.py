@@ -36,6 +36,10 @@ class updateAboutData(BaseModel):
     email: str
     about: str
 
+class updateProfile(BaseModel):
+    email: str
+    profileUrl: str
+
 class checkUserEmail(BaseModel):
     email: str
 

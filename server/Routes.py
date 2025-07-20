@@ -144,6 +144,7 @@ def checkPassword(data: checkPassword, request: Request):
         "message": status
     }
 
+#* Update biometrics status of users
 @app.post('/biometric')
 def changeBiometricStatus(data: checkUserEmail, request: Request):
     if not validate.validate(request.headers.get("x-api-key")):
@@ -155,6 +156,7 @@ def changeBiometricStatus(data: checkUserEmail, request: Request):
         "message": status
     }
 
+#* Add Password of user
 @app.post('/add-password')
 def UpdatePasswordState(data: addPassword, request:Request):
     if not validate.validate(request.headers.get("x-api-key")):
@@ -166,6 +168,7 @@ def UpdatePasswordState(data: addPassword, request:Request):
         "message": status
     }
 
+#* Password Change of the user
 @app.post('/change-password')
 def updateUserCurrentPassword(data: updatePassword, request: Request):
     if not validate.validate(request.headers.get("x-api-key")):
@@ -178,6 +181,15 @@ def updateUserCurrentPassword(data: updatePassword, request: Request):
         oldPassword=data.oldPassword, 
         newPassword=data.newPassword
         )
+
+#* Update the profile
+@app.post('/update-profile')
+def updateProfile(data: updateProfile, request: Request):
+    if not validate.validate(request.headers.get("x-api-key")):
+        return{
+            "status": False
+        }
+    return server.updateProfilePicture(email=data.email, profileLink=data.profileUrl)
 
 #! ----------- PASSWORD RESET REQUEST FLOW -----------
 

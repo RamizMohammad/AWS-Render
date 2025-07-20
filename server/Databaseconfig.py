@@ -61,6 +61,21 @@ class ConfessServer():
     #! 🧑‍💼 User Account Management
     #! ──────────────────────────────────────────────
 
+
+    #* Update user profile picture
+    def updateProfilePicture(self, email: str, profileLink: str) -> bool:
+        try:
+            docs = self.db.collection("Confession-UserData").where("email", "==", email).limit(1).stream()
+            for doc in docs:
+                doc.reference.update({
+                    "profileLink": profileLink
+                })
+                return True
+            return False
+        except Exception as e:
+            self.send_telegram_log("There is a error"+str(e))
+            return False
+
     #* Algorithm to create a new user
     def createUser(self, data: dict) -> bool:
         try:
@@ -148,7 +163,8 @@ class ConfessServer():
         except Exception as e:
             self.send_telegram_log(f"Error updating password:\n{e}")
             return False
-        
+    
+    #* Check existing user
     def checkExistingAlaisName(self, alais: str) -> bool:
         try:
             alaisCheck = self.db.collection("Confession-UserData").where("aliasName", "==", alais).limit(1).stream()
@@ -162,6 +178,7 @@ class ConfessServer():
     #! Details Fetcher
     #! ----------------------------------------------
 
+    #* Get user profile details
     def getProfileDetails(self, email: str):
         try:
             data = self.db.collection("Confession-UserData").where("email", "==", email).limit(1).stream()
@@ -175,6 +192,7 @@ class ConfessServer():
             self.send_telegram_log(f"Found error in fetching details\n{e}")
             return None, None
 
+    #* Update user about data
     def updateAboutData(self, about: str, email: str) -> bool:
         try:
             data = self.db.collection("Confession-UserData").where("email", "==", email).limit(1).stream()
@@ -191,6 +209,7 @@ class ConfessServer():
     #!🔐 Password Reset Workflow
     #! ──────────────────────────────────────────────
 
+    #* User Password reset
     def passwordReset(self, email: str):
         #! Generate and store a password reset token.
         token = str(uuid.uuid4())
@@ -210,6 +229,7 @@ class ConfessServer():
             self.send_telegram_log(f"Error creating a link:\n{e}")
             return None
 
+    #* User token validation
     def validateResetLink(self, token: str):
         #! Validate reset token and check expiry (10 mins) and usage.
         try:
@@ -232,6 +252,7 @@ class ConfessServer():
             self.send_telegram_log(f"Error in validating token:\n{e}")
             return False, "Validation Error"
 
+    #* User reset token management
     def markTokenUsed(self, token: str):
         #! Mark a password reset token as used.
         try:
@@ -242,6 +263,7 @@ class ConfessServer():
         except Exception as e:
             self.send_telegram_log(f"Error marking token:\n{e}")
 
+    #* Update user current password
     def updateUserCurrentPassword(self, email: str, oldPassword: str, newPassword: str):
         try:
             if(self.checkForCorrectPassword(email=email, password=oldPassword)):
