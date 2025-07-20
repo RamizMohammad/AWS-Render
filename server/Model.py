@@ -13,6 +13,7 @@ class addUserData(BaseModel):
     isPassword: bool
     isBiometric: bool
     isPro: bool
+    profileLink: str
     password: Optional[str] = None
 
     @model_validator(mode='after')

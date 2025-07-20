@@ -39,11 +39,11 @@ class formatMaker:
             elif days < 7:
                 return date.strftime("%A")
             elif days < 30:
-                return f"{days // 7}w"
+                return f"{days // 7}week ago"
             elif days < 365:
-                return f"{days // 30}m"
+                return f"{days // 30}month ago"
             else:
-                return f"{days // 365}y"
+                return f"{days // 365}year ago"
         except Exception:
             return "Unknown"
 
