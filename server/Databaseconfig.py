@@ -273,47 +273,47 @@ class ConfessServer():
     #!--------------------------------------------
 
     def fetchAllPost(self, date: str = "", isNewer: bool = False, postLimit: int = 10):
-        """
-        Fetch all posts with pagination.
-        - date: ISO datetime string from the last loaded post (or empty for first load).
-        - isNewer: True if fetching newer posts (for refresh).
-        - postLimit: Number of posts to fetch.
-        """
+        debug_logs = []
         try:
+            debug_logs.append(f"[fetchAllPost] Called with date={date}, isNewer={isNewer}, postLimit={postLimit}")
             postFetchReference = self.db.collection("Confession-Posts")
             posts = []
 
             if not date or date.lower() == "empty":
-                # First load: get latest posts
+                debug_logs.append("[fetchAllPost] First load. Fetching latest posts...")
                 query = postFetchReference.order_by("date", direction=firestore.Query.DESCENDING).limit(postLimit)
             else:
                 try:
                     last_dt = datetime.datetime.fromisoformat(date)
-                except Exception:
-                    return {"status": "error", "posts": [], "message": "Invalid date format"}
+                    debug_logs.append(f"[fetchAllPost] Parsed date: {last_dt}")
+                except Exception as e:
+                    debug_msg = f"[fetchAllPost] Invalid date format: {e}"
+                    self.send_telegram_log("\n".join(debug_logs + [debug_msg]))
+                    return {"status": "error", "posts": [], "message": debug_msg}
 
                 if isNewer:
-                    # Fetch posts newer than the given date
+                    debug_logs.append("[fetchAllPost] Fetching newer posts...")
                     query = postFetchReference \
                         .where("date", ">", last_dt) \
                         .order_by("date", direction=firestore.Query.ASCENDING) \
                         .limit(postLimit)
                 else:
-                    # Fetch posts older than the given date
+                    debug_logs.append("[fetchAllPost] Fetching older posts...")
                     query = postFetchReference \
                         .where("date", "<", last_dt) \
                         .order_by("date", direction=firestore.Query.DESCENDING) \
                         .limit(postLimit)
 
             docs = list(query.stream())
+            debug_logs.append(f"[fetchAllPost] Fetched {len(docs)} documents")
 
-            # Reverse if fetching newer posts (to maintain descending order)
             if isNewer:
                 docs.reverse()
 
             for doc in docs:
                 data = doc.to_dict()
                 post_date = data.get("date")
+                debug_logs.append(f"[fetchAllPost] Post ID: {data.get('postId')} | Date: {post_date}")
                 formatted_post = {
                     "aliasName": data.get("aliasName", "Anonymous"),
                     "post": data.get("post", ""),
@@ -324,9 +324,14 @@ class ConfessServer():
                 }
                 posts.append(formatted_post)
 
-            return {"status": "done" if posts else "empty", "posts": posts}
+            status = "done" if posts else "empty"
+            debug_logs.append(f"[fetchAllPost] Final status: {status}")
+            self.send_telegram_log("\n".join(debug_logs))
+            return {"status": status, "posts": posts}
 
         except Exception as e:
+            debug_msg = f"[fetchAllPost] Error: {e}"
+            self.send_telegram_log("\n".join(debug_logs + [debug_msg]))
             return {"status": "error", "posts": [], "message": str(e)}
 
 
