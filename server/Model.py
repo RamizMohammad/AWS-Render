@@ -28,8 +28,6 @@ class fetchAllPosts(BaseModel):
 
 class fetchMyPosts(BaseModel):
     date: str
-    topDate: bool
-    endDate: bool
     email: str
 
 class updateAboutData(BaseModel):
