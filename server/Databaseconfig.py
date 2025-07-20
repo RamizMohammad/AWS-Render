@@ -272,26 +272,48 @@ class ConfessServer():
     #! Post Fetch
     #!--------------------------------------------
 
-    def fetchAllPost(self, date: str, postLimit: int = 10):
+    def fetchAllPost(self, date: str = "", isNewer: bool = False, postLimit: int = 10):
+        """
+        Fetch all posts with pagination.
+        - date: ISO datetime string from the last loaded post (or empty for first load).
+        - isNewer: True if fetching newer posts (for refresh).
+        - postLimit: Number of posts to fetch.
+        """
         try:
-            postFetchReference = self.db.collection("Confession-Posts").order_by("date", direction=firestore.Query.DESCENDING)
+            postFetchReference = self.db.collection("Confession-Posts")
             posts = []
 
-            # If date is provided, use it as pagination cursor
-            if date and date.lower() != "empty":
+            if not date or date.lower() == "empty":
+                # First load: get latest posts
+                query = postFetchReference.order_by("date", direction=firestore.Query.DESCENDING).limit(postLimit)
+            else:
                 try:
                     last_dt = datetime.datetime.fromisoformat(date)
                 except Exception:
                     return {"status": "error", "posts": [], "message": "Invalid date format"}
-                postFetchReference = postFetchReference.start_after({"date": last_dt})
 
-            query = postFetchReference.limit(postLimit)
+                if isNewer:
+                    # Fetch posts newer than the given date
+                    query = postFetchReference \
+                        .where("date", ">", last_dt) \
+                        .order_by("date", direction=firestore.Query.ASCENDING) \
+                        .limit(postLimit)
+                else:
+                    # Fetch posts older than the given date
+                    query = postFetchReference \
+                        .where("date", "<", last_dt) \
+                        .order_by("date", direction=firestore.Query.DESCENDING) \
+                        .limit(postLimit)
+
             docs = list(query.stream())
+
+            # Reverse if fetching newer posts (to maintain descending order)
+            if isNewer:
+                docs.reverse()
 
             for doc in docs:
                 data = doc.to_dict()
                 post_date = data.get("date")
-
                 formatted_post = {
                     "aliasName": data.get("aliasName", "Anonymous"),
                     "post": data.get("post", ""),
@@ -303,8 +325,10 @@ class ConfessServer():
                 posts.append(formatted_post)
 
             return {"status": "done" if posts else "empty", "posts": posts}
+
         except Exception as e:
             return {"status": "error", "posts": [], "message": str(e)}
+
 
     #!----------------------------------------------
     #! Fetch my posts
