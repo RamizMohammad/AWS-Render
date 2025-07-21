@@ -5,7 +5,7 @@ import os
 
 class ApiValidator:
     def __init__(self):
-        self.apiKey = os.environ["API_KEY"]
+        self.apiKey = os.getenv("API_KEY")
         self.valiServer = ConfessServer()
 
     def validate(self, client_key: str) -> bool:

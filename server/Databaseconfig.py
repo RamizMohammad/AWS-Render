@@ -10,7 +10,7 @@ from .FormatMaker import formatMaker
 
 class ConfessServer():
     def __init__(self):
-        #* Initialize Firebase and Telegram credentials
+        # Initialize Firebase and Telegram credentials
         self.botToken = os.environ["BOT_TOKEN"]
         self.chatId = os.environ["CHAT_ID"]
         self.BUCKET_NAME = os.environ["BUCKET_NAME"]
@@ -18,9 +18,11 @@ class ConfessServer():
         self.formator = formatMaker()
 
         try:
-            #* Initialize Firebase App only once
+            # Initialize Firebase App only once
             if not firebase_admin._apps:
-                cred_json = json.loads(os.environ["FIREBASE_CREDENTIALS"])
+                firebase_path = os.environ.get("FIREBASE_CREDENTIALS_PATH")
+                with open(firebase_path, "r") as f:
+                    cred_json = json.load(f)
                 cred = credentials.Certificate(cred_json)
                 firebase_admin.initialize_app(
                     cred,
@@ -32,6 +34,7 @@ class ConfessServer():
         except Exception as e:
             self.send_telegram_log(f"Firestore Connection failed:\n{e}")
             self.status = False
+
 
     #! ---------------------------------------------
     #! POST ALGORITHMS
