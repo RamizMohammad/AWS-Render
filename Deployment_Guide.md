@@ -1,107 +1,48 @@
 
-# FastAPI EC2 Deployment Troubleshooting & Command Reference
+# AWS EC2 FastAPI Deployment Guide
+
+This document contains all encountered errors, their solutions, commands, and configuration files created during the deployment of the FastAPI Confess application on EC2.
 
 ---
 
-## 1. Systemd Service Setup
-### Error: Service failed to start with status=1/FAILURE.
-**Cause**: Wrong module path in `ExecStart` or missing dependencies.
+## 1. **Service File: confess.service**
+**Path:** `/etc/systemd/system/confess.service`
 
-**Solution**:
-- Correct the path:
-```ini
-ExecStart=/home/ec2-user/miniconda3/envs/confessaws/bin/uvicorn server.Routes:app --host 0.0.0.0 --port 10000
+### Content:
 ```
-- Ensure correct `WorkingDirectory`:
-```ini
+[Unit]
+Description=FastAPI Confess Application
+After=network.target
+
+[Service]
+User=ec2-user
+Group=ec2-user
 WorkingDirectory=/home/ec2-user/AwsConfess/AWSConfessServer
-```
-- Reload and restart the service:
-```bash
-sudo systemctl daemon-reload
-sudo systemctl enable confess.service
-sudo systemctl restart confess.service
-```
-
----
-
-## 2. IndentationError in Python Code
-### Error:
-```
-IndentationError: expected an indented block after function definition
-```
-**Cause**: Wrong indentation in `Databaseconfig.py` `__init__` function.
-
-**Solution**:
-Ensure code starts with 4 spaces after `def __init__(self):`
-```python
-def __init__(self):
-    self.botToken = os.environ["BOT_TOKEN"]
-    self.chatId = os.environ["CHAT_ID"]
-```
-
----
-
-## 3. Missing Environment Variables
-### Error:
-```
-KeyError: 'BOT_TOKEN'
-```
-**Cause**: Environment variables not passed to `systemd`.
-
-**Solution**:
-- Create `.confess_env` in project root:
-```
-BOT_TOKEN=xxxx
-CHAT_ID=xxxx
-BUCKET_NAME=xxxx
-```
-- Add to service file:
-```ini
+ExecStart=/home/ec2-user/miniconda3/envs/confessaws/bin/uvicorn server.Routes:app --host 0.0.0.0 --port 10000
+Restart=always
+RestartSec=5
 EnvironmentFile=/home/ec2-user/AwsConfess/AWSConfessServer/.confess_env
+
+[Install]
+WantedBy=multi-user.target
 ```
 
 ---
 
-## 4. Firestore Connection Error
-### Error:
-```
-AttributeError: 'ConfessServer' object has no attribute 'db'
-```
-**Cause**: `firestore.client()` initialization failed due to wrong credentials or missing Firebase setup.
+## 2. **Environment File: .confess_env**
+**Path:** `/home/ec2-user/AwsConfess/AWSConfessServer/.confess_env`
 
-**Solution**:
-Ensure valid JSON in `FIREBASE_CREDENTIALS` env variable:
-```python
-cred_json = json.loads(os.environ["FIREBASE_CREDENTIALS"])
-cred = credentials.Certificate(cred_json)
-firebase_admin.initialize_app(cred, {'storageBucket': self.BUCKET_NAME})
-self.db = firestore.client()
-```
+Contains environment variables like `BOT_TOKEN`, `CHAT_ID`, `FIREBASE_CREDENTIALS`, etc.
 
 ---
 
-## 5. Git Pull Not Updating Code
-### Error: Code on EC2 not updated even after `git pull`.
-**Cause**: SSH key not configured properly for GitHub.
+## 3. **GitHub Actions Workflow: deploy.yaml**
+**Path:** `.github/workflows/deploy.yaml`
 
-**Solution**:
-- Generate SSH key on local:
-```bash
-ssh-keygen -t rsa -b 4096 -C "your_email@example.com"
+Used to automate deployment via GitHub Actions.
+
+### Content:
 ```
-- Add public key (`id_rsa.pub`) to GitHub → **Settings > Deploy Keys**.
-- Test from EC2:
-```bash
-ssh -T git@github.com
-```
-
----
-
-## 6. GitHub Actions Deployment
-### Steps:
-- Created `.github/workflows/deploy.yaml`:
-```yaml
 name: Deploy to EC2
 
 on:
@@ -112,59 +53,96 @@ on:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout repository
+      - name: Checkout code
         uses: actions/checkout@v3
+
+      - name: Setup SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "$EC2_SSH_KEY" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
 
       - name: Deploy to EC2
         run: |
-          ssh -o StrictHostKeyChecking=no ec2-user@<EC2-IP> << 'EOF'
-          cd /home/ec2-user/AwsConfess/AWSConfessServer
-          git pull origin main
-          source /home/ec2-user/miniconda3/etc/profile.d/conda.sh
-          conda activate confessaws
-          pip install -r requirements.txt
-          sudo systemctl restart confess.service
-          EOF
+          ssh -o StrictHostKeyChecking=no ec2-user@<EC2_PUBLIC_IP> 'bash /home/ec2-user/deploy.sh'
 ```
 
 ---
 
-## 7. Key Commands
-### Service Management
-```bash
-sudo systemctl start confess.service
-sudo systemctl stop confess.service
-sudo systemctl restart confess.service
-sudo systemctl status confess.service
-```
+## 4. **Deployment Script: deploy.sh**
+**Path:** `/home/ec2-user/deploy.sh`
 
-### View Logs
-```bash
-journalctl -u confess.service -n 50 --no-pager
-journalctl -u confess.service -f
+### Content:
 ```
+#!/bin/bash
+cd /home/ec2-user/AwsConfess/AWSConfessServer
 
-### Git Commands
-```bash
+# Fetch latest code
 git pull origin main
-git status
-git log --oneline -n 5
-```
 
-### Environment Variables
-```bash
-cat /home/ec2-user/AwsConfess/AWSConfessServer/.confess_env
+# Activate environment
+source /home/ec2-user/miniconda3/etc/profile.d/conda.sh
+conda activate confessaws
+
+# Install dependencies
+pip install -r requirements.txt
+
+# Restart service
+sudo systemctl restart confess.service
 ```
 
 ---
 
-## 8. Zero-Downtime Deployment Plan
-- Deploy to a staging directory: `AWSConfessServer_new/`
-- Run tests/build.
-- Swap symlink:
-```bash
-ln -sfn AWSConfessServer_new AWSConfessServer
-sudo systemctl reload confess.service
+## 5. **Key Commands**
+### Service Management:
 ```
-This ensures the old code keeps running until the new version is ready.
+sudo systemctl daemon-reload
+sudo systemctl enable confess
+sudo systemctl start confess
+sudo systemctl restart confess
+sudo systemctl status confess
+journalctl -u confess.service -n 50 --no-pager
+```
+
+### Git Commands:
+```
+git remote -v
+git pull origin main
+```
+
+### SSH Key Generation:
+```
+ssh-keygen -t rsa -b 4096 -C "your_email@example.com"
+cat ~/.ssh/id_rsa.pub
+```
+
+### File Copy to EC2:
+```
+scp <local_file> ec2-user@<EC2_PUBLIC_IP>:/home/ec2-user/
+```
+
+---
+
+## 6. **Common Errors & Solutions**
+### **Error:** `AttributeError: 'ConfessServer' object has no attribute 'db'`
+**Solution:** Ensure `self.db` is initialized only after Firebase connection succeeds.
+
+### **Error:** `IndentationError: expected an indented block after function definition`
+**Solution:** Fix incorrect indentation inside `__init__` function.
+
+### **Error:** `Permission denied (publickey,gssapi-keyex,gssapi-with-mic)` during `scp`
+**Solution:** Add your public SSH key to `~/.ssh/authorized_keys` on EC2.
+
+### **Error:** `ssh-add - Error loading key "(stdin)"`
+**Solution:** Ensure `id_rsa` is properly formatted (no extra spaces or carriage returns).
+
+---
+
+## 7. **Paths of Important Files**
+- **Service File:** `/etc/systemd/system/confess.service`
+- **Environment File:** `/home/ec2-user/AwsConfess/AWSConfessServer/.confess_env`
+- **Deploy Script:** `/home/ec2-user/deploy.sh`
+- **GitHub Workflow:** `/home/ec2-user/AwsConfess/AWSConfessServer/.github/workflows/deploy.yaml`
+- **FastAPI App Root:** `/home/ec2-user/AwsConfess/AWSConfessServer`
