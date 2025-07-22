@@ -366,7 +366,7 @@ def updateAbout(data: updateAboutData,request: Request):
 #!---------------FCM-------------------------
 
 @app.post('/fcm-token')
-def saveFcmToken(data: saveFcm, request: Request):
+def saveFcmToken(data: saveFCM, request: Request):
     if not validate.validate(request.headers.get("x-api-key")):
         return{
             "message": False
