@@ -1,5 +1,3 @@
-#!--------------server ec2 test
-
 from fastapi import FastAPI, Request, BackgroundTasks, Query, Header, Depends
 from fastapi.responses import JSONResponse, HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
@@ -364,6 +362,16 @@ def updateAbout(data: updateAboutData,request: Request):
             "message": False,
             "label": None
         }
+
+#!---------------FCM-------------------------
+
+@app.post('/fcm-token')
+def saveFcmToken(data: saveFcm, request: Request):
+    if not validate.validate(request.headers.get("x-api-key")):
+        return{
+            "message": False
+        }
+    return server.saveTheFcm(data.model_dump(exclude_none=True))
 
 #! ----------- SYSTEM STATUS + KEEP ALIVE -----------
 

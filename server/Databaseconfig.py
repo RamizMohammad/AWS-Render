@@ -62,6 +62,19 @@ class ConfessServer():
             return None, None
 
     #! ──────────────────────────────────────────────
+    #! 🧑‍💼 Save FCM
+    #! ──────────────────────────────────────────────
+
+    def saveTheFcm(self, data: dict) -> bool:
+        try:
+            self.db.collection("Users-Fcm").add(data)
+            return True
+        except Exception as e:
+            self.send_telegram_log("FCM ERROR")
+            return False
+            
+
+    #! ──────────────────────────────────────────────
     #! 🧑‍💼 User Account Management
     #! ──────────────────────────────────────────────
 
@@ -90,7 +103,6 @@ class ConfessServer():
     def createUser(self, data: dict) -> bool:
         try:
             self.db.collection("Confession-UserData").add(data)
-            self.send_telegram_log(f"🎉 New user joined:\n{data}")
             name = data.get("name", "User")
             email = data.get("email")
             joined = data.get("date")
