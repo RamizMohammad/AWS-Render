@@ -67,7 +67,7 @@ class ConfessServer():
 
     def saveTheFcm(self, data: dict) -> bool:
         try:
-            docs = self.db.collection("Users-Fcm").where("email", "==", data.email).limit(1).stream()
+            docs = self.db.collection("Users-Fcm").where("email", "==", data.get("email")).limit(1).stream()
             for doc in docs:
                 doc.reference.update({
                     "token": data.token
