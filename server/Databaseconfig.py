@@ -67,26 +67,16 @@ class ConfessServer():
 
     def saveTheFcm(self, data: dict) -> bool:
         try:
-            email = data.get("email")
-            if not email:
-                raise ValueError("Email not provided in data")
-
-            # Search for existing document with the same email
-            query = self.db.collection("Users-Fcm").where("email", "==", email).get()
-
-            if query:
-                # Update the first matching document
-                doc_id = query[0].id
-                self.db.collection("Users-Fcm").document(doc_id).update(data)
-            else:
-                # Add new document
-                self.db.collection("Users-Fcm").add(data)
-
-            return True
+            docs = self.db.collection("Users-Fcm").where("email", "==", data.email).limit(1).stream()
+            for doc in docs:
+                doc.reference.update({
+                    "token": data.token
+                })
+                return True
+            return False
         except Exception as e:
             self.send_telegram_log(f"FCM ERROR: {str(e)}")
             return False
-
 
     #! ──────────────────────────────────────────────
     #! 🧑‍💼 User Account Management
