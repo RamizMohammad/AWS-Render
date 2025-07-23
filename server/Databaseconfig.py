@@ -73,6 +73,8 @@ class ConfessServer():
                     "token": data.token
                 })
                 return True
+            if(self.db.collection("Users-Fcm").add(data)):
+                return True
             return False
         except Exception as e:
             self.send_telegram_log(f"FCM ERROR: {str(e)}")
