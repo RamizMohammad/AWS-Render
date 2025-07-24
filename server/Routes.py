@@ -16,6 +16,8 @@ import os
 import time
 import psutil
 import socket
+import json
+import httpx
 
 app = FastAPI()
 server = ConfessServer()
@@ -37,6 +39,8 @@ templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 baseUrl = os.environ["BASE_URL"]
+noti_url = os.environ["NOTI_URL"]
+notiAPI = os.environ["NOTI_API_KEY"]
 
 #! ----------- RESET PASSWORD ROUTES -----------
 
@@ -249,6 +253,7 @@ async def addPost(data: postsDataModel, request: Request):
                 "post": data.post
             }
             if server.addPost(postData):
+                BackgroundTasks.add_task(callNotiServer, data.email, aliasName)
                 return{
                     "message": True,
                     "label": Label
@@ -468,3 +473,17 @@ async def get_health_route(
             "Access-Control-Allow-Origin": "*",  # for GET response
         }
     )
+
+async def callNotiServer(sender_email: str, aliasName: str):
+    try:
+        async with httpx.AsyncClient() as client:
+            await client.post(
+                noti_url,
+                json = {
+                    "email": sender_email,
+                    "aliasName": aliasName
+                },
+                headers={"x-api-key": notiAPI}
+            )
+    except Exception as e:
+        server.send_telegram_log(e)
