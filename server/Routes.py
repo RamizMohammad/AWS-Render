@@ -233,7 +233,7 @@ async def requestUserPasswordReset(data: requestResetModel, request: Request):
 
 #* Route to create the post
 @app.post('/create-post')
-async def addPost(data: postsDataModel, request: Request):
+async def addPost(data: postsDataModel, request: Request, background: BackgroundTasks):
     if not validate.validate(request.headers.get("x-api-key")):
         return {
             "message": False,
@@ -253,7 +253,7 @@ async def addPost(data: postsDataModel, request: Request):
                 "post": data.post
             }
             if server.addPost(postData):
-                BackgroundTasks.add_task(callNotiServer, data.email, aliasName)
+                background.add_task(callNotiServer, data.email, aliasName)
                 return{
                     "message": True,
                     "label": Label
