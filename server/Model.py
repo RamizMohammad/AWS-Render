@@ -77,6 +77,14 @@ class postsDataModel(BaseModel):
     email: str
     post: str
     date: datetime
+    comments: bool
+
+class commentsData(BaseModel):
+    postId: str
+    email: str
+    date: datetime
+    comment: str
+
 
 class postStatusModel(BaseModel):
     postId: str

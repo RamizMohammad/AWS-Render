@@ -250,10 +250,54 @@ async def addPost(data: postsDataModel, request: Request, background: Background
                 "aliasName": aliasName,
                 "profileLink": profileLink,
                 "date": data.date,
-                "post": data.post
+                "post": data.post,
+                "isComments": data.comments
             }
             if server.addPost(postData):
                 background.add_task(callNotiServer, data.email, aliasName)
+                return{
+                    "message": True,
+                    "label": Label
+                }
+            else:
+                return{
+                    "message": False,
+                    "label": Label
+                }
+        else:
+            readable_label = Label.replace("_", " ")
+            return{
+                "message": False,
+                "label": readable_label
+            }
+    if isStatus is not True or Label is None:
+        return{
+            "message": False,
+            "label": None
+        }
+
+@app.post('/add-comments')
+def addCommnets(data: commentsData, request: Request):
+    if not validate.validate(request.headers.get("x-api-key")):
+        return {
+            "message": False,
+            "label": None
+        }
+
+    isStatus, Label = modratorServer.checkModration(data.comment)
+    if isStatus is True and Label is not None:
+        if Label == "safe":
+            aliasName, profileLink = server.aliasNameFinder(data.email)
+            postData = {
+                "commentId": str(uuid4()),
+                "email": data.email,
+                "aliasName": aliasName,
+                "profileLink": profileLink,
+                "date": data.date,
+                "comment": data.comment,
+            }
+            if server.addComment(postId=data.postId, data=postData):
+                # background.add_task(callNotiServer, data.email, aliasName)
                 return{
                     "message": True,
                     "label": Label

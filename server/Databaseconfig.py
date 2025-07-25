@@ -61,6 +61,19 @@ class ConfessServer():
         except Exception as e:
             return None, None
 
+    #! ---------------------------------------------
+    #! Comment ALGORITHMS
+    #! ---------------------------------------------
+
+    #*Algo to comment
+    def addComment(self, postId: str, data: dict) -> bool:
+        try:
+            self.db.collection("Confession-Posts").document(postId).collection("comments").add(data)
+            return True
+        except Exception as e:
+            self.send_telegram_log(f"Error in making comment\n{e}")
+            return False
+
     #! ──────────────────────────────────────────────
     #! 🧑‍💼 Save FCM
     #! ──────────────────────────────────────────────
