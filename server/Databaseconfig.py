@@ -393,7 +393,7 @@ class ConfessServer():
             comments = []
 
             if not date or date.lower() == "empty":
-                query = commentRefrence.order("date", direction=firestore.Query.DESCENDING).limit(commentLimit)
+                query = commentRefrence.order_by("date", direction=firestore.Query.DESCENDING).limit(commentLimit)
 
             else:
                 try:
