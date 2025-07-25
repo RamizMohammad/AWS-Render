@@ -87,7 +87,7 @@ class commentsData(BaseModel):
 
 class fetchComment(BaseModel):
     postId: str
-    date: datetime
+    date: str
 
 
 class postStatusModel(BaseModel):
