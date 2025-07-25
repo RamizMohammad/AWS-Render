@@ -383,6 +383,68 @@ class ConfessServer():
         except Exception as e:
             return {"status": "error", "posts": [], "message": str(e)}
 
+    #!----------------------------------------------
+    #! Fetch commnets
+    #!----------------------------------------------
+
+    def allComments(self, postId: str = "", date: str = "", isNewer: bool = False, commentLimit: int = 10):
+        try:
+            commentRefrence = self.db.collection("Confession-Posts").document(postId).collection("comments")
+            comments = []
+
+            if not date or date.lower() == "empty":
+                query = commentRefrence.order("date", direction=firestore.Query.DESCENDING).limit(commentLimit)
+
+            else:
+                try:
+                    last_dt = datetime.datetime.fromisoformat(date)
+                except Exception as e:
+                    return{
+                        "status": "error",
+                        "comments": [],
+                        "message": "Invalid date"
+                    }
+
+                if isNewer:
+                    query = commentRefrence \
+                        .where("date", ">", last_dt) \
+                        .order_by("date", direction=firestore.Query.ASCENDING) \
+                        .limit(postLimit)
+                else:
+                    query = commentRefrence \
+                        .where("date", "<", last_dt) \
+                        .order_by("date", direction=firestore.Query.DESCENDING) \
+                        .limit(postLimit)
+
+            docs = list(query.stream())
+            if isNewer:
+                docs.reverse()
+
+            for doc in docs:
+                data = doc.to_dict()
+                comment_date = data.get("date")
+                formattedPost = {
+                    "aliasName": data.get("aliasName"),
+                    "comment": data.get("commnet"),
+                    "email": data.get("email"),
+                    "commentId": data.get("commnetId"),
+                    "profileLink": data.get("profileLink"),
+                    "date": comment_date,
+                    "formatDate": self.formator.dateFormatMaker(comment_date) if comment_date else "Unknown"
+                }
+                comments.append(formattedPost)
+
+            return{
+                "status": "done" if comments else "empty",
+                "comments": comments
+            }
+
+        except Exception as e:
+            return{
+                "status": "error",
+                "comments": [],
+                "message": str(e)
+            }
 
     #!----------------------------------------------
     #! Fetch my posts

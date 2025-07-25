@@ -341,6 +341,17 @@ def fetchMyPosts(data: fetchMyPosts, request: Request):
         }
     return server.fetchMyPosts(date=data.date, email=data.email)
 
+#!----------------fetch comments--------------------
+
+@app.post('/all-comments')
+def fetchAllCommnets(data: fetchComment, request: Request):
+    if not validate.validate(request.headers.get("x-api-key")):
+        return{
+            "status": "error",
+            "comments": []
+        }
+    return server.allComments(postId=data.postId, date=data.date)
+
 #! ------------Profile Details----------------------
 
 @app.post('/get-profile')
