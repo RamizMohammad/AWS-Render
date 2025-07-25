@@ -83,7 +83,7 @@ class ConfessServer():
             docs = self.db.collection("Users-Fcm").where("email", "==", data.get("email")).limit(1).stream()
             for doc in docs:
                 doc.reference.update({
-                    "token": data.token
+                    "token": data.get("token")
                 })
                 return True
             if(self.db.collection("Users-Fcm").add(data)):
