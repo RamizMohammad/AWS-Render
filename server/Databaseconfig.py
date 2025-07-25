@@ -43,7 +43,7 @@ class ConfessServer():
     #* Algorithm to add a new post
     def addPost(self, data: dict) -> bool:
         try:
-            self.db.collection("Confession-Posts").add(data)
+            self.db.collection("Confession-Posts").document(data.get("postId")).set(data)
             return True
         except Exception as e:
             self.send_telegram_log(f"Error in post saving\n{e}")
