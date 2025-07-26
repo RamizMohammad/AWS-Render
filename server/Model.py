@@ -77,7 +77,7 @@ class postsDataModel(BaseModel):
     email: str
     post: str
     date: datetime
-    isComments: bool
+    isComment: bool
 
 class commentsData(BaseModel):
     postId: str
