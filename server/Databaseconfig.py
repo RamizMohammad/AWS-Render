@@ -426,9 +426,9 @@ class ConfessServer():
                 comment_date = data.get("date")
                 formattedPost = {
                     "aliasName": data.get("aliasName"),
-                    "comment": data.get("commnet"),
+                    "comment": data.get("comment"),
                     "email": data.get("email"),
-                    "commentId": data.get("commnetId"),
+                    "commentId": data.get("commentId"),
                     "profileLink": data.get("profileLink"),
                     "date": comment_date,
                     "formatDate": self.formator.dateFormatMaker(comment_date) if comment_date else "Unknown"
