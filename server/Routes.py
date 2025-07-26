@@ -251,7 +251,7 @@ async def addPost(data: postsDataModel, request: Request, background: Background
                 "profileLink": profileLink,
                 "date": data.date,
                 "post": data.post,
-                "isComments": data.comments
+                "isComments": data.isComments
             }
             if server.addPost(postData):
                 background.add_task(callNotiServer, data.email, aliasName)
