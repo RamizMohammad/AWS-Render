@@ -381,7 +381,7 @@ class ConfessServer():
                     "formatDate": self.formator.dateFormatMaker(post_date) if post_date else "Unknown",
                     "isComment": data.get("isComments"),
                     "isUserLiked": isUserLiked,
-                    "totalLikes": totalLike
+                    "totalLikes": self.formator.countFormat(totalLike)
                 }
                 posts.append(formatted_post)
 
