@@ -512,9 +512,11 @@ class ConfessServer():
 
     def addLike(self, data: dict) -> bool:
         try:
-            global_like = self.db.collection("ConfessionPosts").document(data.get("postId")).collection("like").add(data)
+            self.db.collection("ConfessionPosts").document(data.get("postId")).collection("like").add(data)
+            return True
         except Exception as e:
             self.send_telegram_log(e)
+            return False
 
     #! ---------------------------------------------
     #! Chech for password protection
