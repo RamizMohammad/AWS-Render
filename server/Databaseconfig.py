@@ -383,6 +383,7 @@ class ConfessServer():
                     "isUserLiked": isUserLiked,
                     "totalLikes": self.formator.countFormat(totalLike)
                 }
+                self.send_telegram_log(f"posts: {formatted_post}")
                 posts.append(formatted_post)
 
             return {"status": "done" if posts else "empty", "posts": posts}
