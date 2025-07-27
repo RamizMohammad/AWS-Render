@@ -98,4 +98,3 @@ class postStatusModel(BaseModel):
 class addLike(BaseModel):
     postId: str
     email: str
-    date: datetime

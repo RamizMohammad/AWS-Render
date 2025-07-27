@@ -360,6 +360,14 @@ def addLike(data: addLike, request: Request):
         }
     return server.addLike(data=data.model_dump(exclude_none=True))
 
+@app.post("/add-unlike")
+def addUnlike(data: addLike, request: Request):
+    if not validate.validate(request.headers.get("x-api-key")):
+        return{
+            "message": False
+        }
+    return server.removeLike(data=data.model_dump(exclude_none=True))
+
 #! ------------Profile Details----------------------
 
 @app.post('/get-profile')
