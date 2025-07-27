@@ -494,7 +494,9 @@ class ConfessServer():
 
             for doc in docs:
                 data = doc.to_dict()
+                background = self.runLikeFinderAsync(email, data.get("postId"))
                 post_date = data.get("date")
+                isUserLiked, totalLike = background.result()
                 formatted_post = {
                     "aliasName": data.get("aliasName", "Anonymous"),
                     "post": data.get("post", ""),
@@ -503,7 +505,9 @@ class ConfessServer():
                     "profileLink": data.get("profileLink", ""),
                     "date": post_date,
                     "formatDate": self.formator.dateFormatMaker(post_date) if post_date else "Unknown",
-                    "isComment": data.get("isComments")
+                    "isComment": data.get("isComments"),
+                    "isUserLiked": isUserLiked,
+                    "totalLikes": self.formator.countFormat(totalLike)
                 }
                 posts.append(formatted_post)
 
