@@ -338,7 +338,7 @@ class ConfessServer():
     #! Post Fetch
     #!--------------------------------------------
 
-    def fetchAllPost(self, date: str = "", isNewer: bool = False, postLimit: int = 10):
+    def fetchAllPost(self, email: str, date: str = "", isNewer: bool = False, postLimit: int = 10):
         try:
             postFetchReference = self.db.collection("Confession-Posts")
             posts = []

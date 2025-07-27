@@ -25,6 +25,7 @@ class addUserData(BaseModel):
 
 class fetchAllPosts(BaseModel):
     date: str
+    email: str
 
 class saveFCM(BaseModel):
     email: str

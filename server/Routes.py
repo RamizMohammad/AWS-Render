@@ -328,7 +328,7 @@ def fetchAllPosts(data: fetchAllPosts, request: Request):
             "status": "error",
             "posts": []
         }
-    return server.fetchAllPost(date=data.date)
+    return server.fetchAllPost(date=data.date, email=data.email)
 
 #!----------------fetch my post---------------------
 
