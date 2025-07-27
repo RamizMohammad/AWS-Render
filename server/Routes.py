@@ -353,7 +353,7 @@ def fetchAllCommnets(data: fetchComment, request: Request):
     return server.allComments(postId=data.postId, date=data.date)
 
 @app.post("/add-like")
-def addLike(data: addLike, request: Request):
+def addLike(data: Like, request: Request):
     if not validate.validate(request.headers.get("x-api-key")):
         return{
             "message": False
@@ -361,7 +361,7 @@ def addLike(data: addLike, request: Request):
     return server.addLike(data=data.model_dump(exclude_none=True))
 
 @app.post("/add-unlike")
-def addUnlike(data: addLike, request: Request):
+def addUnlike(data: Like, request: Request):
     if not validate.validate(request.headers.get("x-api-key")):
         return{
             "message": False

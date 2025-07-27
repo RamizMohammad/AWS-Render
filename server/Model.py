@@ -95,6 +95,6 @@ class postStatusModel(BaseModel):
     supportCount: int
     usBhaiCount: int
 
-class addLike(BaseModel):
+class Like(BaseModel):
     postId: str
     email: str
