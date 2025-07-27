@@ -519,10 +519,14 @@ class ConfessServer():
     def addLike(self, data: dict) -> bool:
         try:
             self.db.collection("Confession-Posts").document(data.get("postId")).collection("like").add(data)
-            return True
+            return{
+                "message": True
+            }
         except Exception as e:
             self.send_telegram_log(e)
-            return False
+            return{
+                "message": False
+            }
 
     def removeLike(self, data: dict) -> bool:
         try:
@@ -530,10 +534,14 @@ class ConfessServer():
             query = post_ref.where("email", "==", data.get("email")).get()
             for doc in query:
                 post_ref.document(doc.id).delete()
-            return True
+            return{
+                "message": True
+            }
         except Exception as e:
             self.send_telegram_log(e)
-            return False
+            return{
+                "message": False
+            }
 
     def likeFinder(self, email: str, postId: str) -> tuple[bool, int]:
         try:
