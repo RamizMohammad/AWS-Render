@@ -1,5 +1,6 @@
 import firebase_admin
 from firebase_admin import credentials, firestore, storage
+from concurrent.futures import ThreadPoolExecutor, Future
 import json, os, time, requests
 import datetime
 import uuid
@@ -16,6 +17,7 @@ class ConfessServer():
         self.BUCKET_NAME = os.environ["BUCKET_NAME"]
         self.emailServer = EmailManager()
         self.formator = formatMaker()
+        self.executor = ThreadPoolExecutor(max_workers=5)
 
         try:
             # Initialize Firebase App only once
@@ -366,7 +368,9 @@ class ConfessServer():
 
             for doc in docs:
                 data = doc.to_dict()
+                background = self.runLikeFinderAsync(data.get("email"), data.get("postId"))
                 post_date = data.get("date")
+                isUserLiked, totalLike = background.result()
                 formatted_post = {
                     "aliasName": data.get("aliasName", "Anonymous"),
                     "post": data.get("post", ""),
@@ -375,7 +379,9 @@ class ConfessServer():
                     "profileLink": data.get("profileLink", ""),
                     "date": post_date,
                     "formatDate": self.formator.dateFormatMaker(post_date) if post_date else "Unknown",
-                    "isComment": data.get("isComments")
+                    "isComment": data.get("isComments"),
+                    "isUserLiked": isUserLiked,
+                    "totalLikes": totalLike
                 }
                 posts.append(formatted_post)
 
@@ -512,11 +518,25 @@ class ConfessServer():
 
     def addLike(self, data: dict) -> bool:
         try:
-            self.db.collection("ConfessionPosts").document(data.get("postId")).collection("like").add(data)
+            self.db.collection("Confession-Posts").document(data.get("postId")).collection("like").add(data)
             return True
         except Exception as e:
             self.send_telegram_log(e)
             return False
+
+    def likeFinder(self, email: str, postId: str) -> tuple[bool, int]:
+        try:
+            like_collection = self.db.collection("Confession-Posts").document(postId).collection("like")
+            docs = like_collection.get()
+
+            total_likes = len(docs)
+            email_found = any(doc.to_dict().get("email") == email for doc in docs)
+
+            return email_found, total_likes
+
+        except Exception as e:
+            print(f"Error in likeFinder: {e}")
+            return False, 0
 
     #! ---------------------------------------------
     #! Chech for password protection
@@ -606,3 +626,6 @@ class ConfessServer():
                 requests.post(url, data=payload)
         except Exception as e:
             print("Telegram Logging Failed:", e)
+
+    def runLikeFinderAsync(self, email: str, postId: str) -> Future:
+        return self.executor.submit(self.likeFinder, email, postId)
