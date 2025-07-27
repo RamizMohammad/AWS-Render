@@ -328,6 +328,7 @@ def fetchAllPosts(data: fetchAllPosts, request: Request):
             "status": "error",
             "posts": []
         }
+    server.send_telegram_log(f"We found {data.email} and {data.date}")
     return server.fetchAllPost(date=data.date, email=data.email)
 
 #!----------------fetch my post---------------------
