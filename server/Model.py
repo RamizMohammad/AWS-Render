@@ -88,10 +88,13 @@ class commentsData(BaseModel):
 class fetchComment(BaseModel):
     postId: str
     date: str
-
-
 class postStatusModel(BaseModel):
     postId: str
     likeCount: int
     supportCount: int
     usBhaiCount: int
+
+class addLike(BaseModel):
+    postId: str
+    email: str
+    date: datetime

@@ -506,6 +506,15 @@ class ConfessServer():
         except Exception as e:
             return {"status": "error", "posts": [], "message": str(e)}
 
+    #!---------------------------------------------
+    #! Global LikeCount
+    #!---------------------------------------------
+
+    def addLike(self, data: dict) -> bool:
+        try:
+            global_like = self.db.collection("ConfessionPosts").document(data.get("postId")).collection("like").add(data)
+        except Exception as e:
+            self.send_telegram_log(e)
 
     #! ---------------------------------------------
     #! Chech for password protection

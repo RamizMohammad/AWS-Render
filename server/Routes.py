@@ -352,6 +352,14 @@ def fetchAllCommnets(data: fetchComment, request: Request):
         }
     return server.allComments(postId=data.postId, date=data.date)
 
+@app.post("/add-like")
+def addLike(data: addLike, request: Request):
+    if not validate.validate(request.headers.get("x-api-key")):
+        return{
+            "message": False
+        }
+    return server.addLike(data=data)
+
 #! ------------Profile Details----------------------
 
 @app.post('/get-profile')
