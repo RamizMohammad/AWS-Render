@@ -358,7 +358,7 @@ def addLike(data: addLike, request: Request):
         return{
             "message": False
         }
-    return server.addLike(data=data)
+    return server.addLike(data=data.model_dump(exclude_none=True))
 
 #! ------------Profile Details----------------------
 
