@@ -449,6 +449,14 @@ def saveFcmToken(data: saveFCM, request: Request):
         }
     return server.saveTheFcm(data.model_dump(exclude_none=True))
 
+@app.post('/update-fcm')
+def updateFcm(data: updateFcm, request: Request):
+    if not validate.validate(request.headers.get("x-api-key")):
+        return{
+            "message": False
+        }
+    return
+
 #! ----------- SYSTEM STATUS + KEEP ALIVE -----------
 
 #* Home Route

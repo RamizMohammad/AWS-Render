@@ -95,6 +95,20 @@ class ConfessServer():
             self.send_telegram_log(f"FCM ERROR: {str(e)}")
             return False
 
+    def updateFcmStatus(self, email: str):
+        try:
+            docs = self.db.collection("Users-Fcm").where("email", "==", email).limit(1).stream()
+            for doc in docs:
+                doc_ref = self.db.collection("Users-Fcm").document(doc.id)
+                current_status = doc.to_dict().get("status")
+                new_status = "inactive" if current_status == "active" else "active"
+                doc_ref.update({"status": new_status})
+                print(f"Updated FCM status for {email} to {new_status}")
+                return
+            print(f"No user found with email: {email}")
+        except Exception as e:
+            print(f"Error updating FCM status: {str(e)}")
+
     #! ──────────────────────────────────────────────
     #! 🧑‍💼 User Account Management
     #! ──────────────────────────────────────────────
